@@ -1,0 +1,10 @@
+Variable,Coefficient (beta),Std Error,t-statistic,p-value,95% CI,Significant (p < 0.05)
+Intercept,0.8157,0.0306,26.65,0.0000e+00,"[0.7557, 0.8757]",True
+SignTiltAngle,0.0081,0.0018,4.56,5.2435e-06,"[0.0046, 0.0116]",True
+SignTiltAngle_sq,-0.0126,0.0029,-4.31,1.6208e-05,"[-0.0184, -0.0069]",True
+Tilt_x_Wheelchair,0.0002,0.0005,0.33,7.4370e-01,"[-0.0009, 0.0012]",False
+SignHeight,0.0427,0.0056,7.57,4.2633e-14,"[0.0317, 0.0538]",True
+Height_x_Wheelchair,0.0520,0.0099,5.28,1.3332e-07,"[0.0327, 0.0713]",True
+MeasuredAverageDensity,-0.2881,0.0340,-8.48,0.0000e+00,"[-0.3547, -0.2215]",True
+IsFemale,-0.0426,0.0075,-5.70,1.2500e-08,"[-0.0573, -0.0280]",True
+IsWheelchair,-0.2666,0.0338,-7.88,3.7748e-15,"[-0.3329, -0.2003]",True
