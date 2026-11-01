@@ -4325,6 +4325,7 @@ MonoBehaviour:
       measuredPeakDensity: 0
       signTiltAngle: 0
     agents: []
+  runIndex: 1
   autoSaveOnStop: 1
   customOutputDirectory: 
 --- !u!4 &1321634897
@@ -5733,54 +5734,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 677361117}
   m_LocalEulerAnglesHint: {x: 0, y: 31.028, z: 0}
---- !u!1 &1669032647
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1669032649}
-  - component: {fileID: 1669032648}
-  m_Layer: 0
-  m_Name: RunManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!114 &1669032648
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1669032647}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6ccf3a484255ace48a2dff8a02383d1d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  simulationTimePerRun: 60
-  runs: []
-  targetSign: {fileID: 0}
-  targetSignName: 
---- !u!4 &1669032649
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1669032647}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.094660565, y: -0.86640716, z: 0.45793274, w: -0.17514472}
-  m_LocalPosition: {x: -7.0441165, y: 34.194134, z: 24.943295}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1685341944
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10530,7 +10483,6 @@ SceneRoots:
   - {fileID: 7897709650830437599}
   - {fileID: 677361117}
   - {fileID: 1321634897}
-  - {fileID: 1669032649}
   - {fileID: 1255543785}
   - {fileID: 1685341944}
   - {fileID: 2080022737}
