@@ -6142,6 +6142,15 @@ MonoBehaviour:
   simulationTimePerRun: 600
   runs:
   - signHeight: 2
+    signTilt: 0
+    crowdDensity: 1
+  - signHeight: 2
+    signTilt: 0
+    crowdDensity: 3
+  - signHeight: 2
+    signTilt: 0
+    crowdDensity: 5
+  - signHeight: 2
     signTilt: 15
     crowdDensity: 1
   - signHeight: 2
@@ -6169,6 +6178,15 @@ MonoBehaviour:
     signTilt: 45
     crowdDensity: 5
   - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 1
+  - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 3
+  - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 5
+  - signHeight: 2.5
     signTilt: 15
     crowdDensity: 1
   - signHeight: 2.5
@@ -6194,6 +6212,15 @@ MonoBehaviour:
     crowdDensity: 3
   - signHeight: 2.5
     signTilt: 45
+    crowdDensity: 5
+  - signHeight: 3
+    signTilt: 0
+    crowdDensity: 1
+  - signHeight: 3
+    signTilt: 0
+    crowdDensity: 3
+  - signHeight: 3
+    signTilt: 0
     crowdDensity: 5
   - signHeight: 3
     signTilt: 15
@@ -7979,7 +8006,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909905871076182431, guid: 36c9b063c59857d429a0825337d793e8, type: 3}
       propertyPath: useDiscretization
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4909905871076182431, guid: 36c9b063c59857d429a0825337d793e8, type: 3}
       propertyPath: showDiscreteNodesGizmo
@@ -8072,7 +8099,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909905871076182431, guid: 36c9b063c59857d429a0825337d793e8, type: 3}
       propertyPath: useDiscretization
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4909905871076182431, guid: 36c9b063c59857d429a0825337d793e8, type: 3}
       propertyPath: showDiscreteNodesGizmo
