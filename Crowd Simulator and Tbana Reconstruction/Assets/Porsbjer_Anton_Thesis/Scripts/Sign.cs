@@ -42,21 +42,9 @@ public class VisibilityVolume : MonoBehaviour
     [Tooltip("If false, only agents in front of the sign (oriented towards +Z) can see it. If true, both front and back directions are included.")]
     public bool isDoubleSided = false;
 
-    // Discretization parameters
-    [Header("Signage Discretization")]
-    public bool useDiscretization = true;
-    public float signWidth = 2.0f;
-    public float signHeight = 0.5f;
-    public float gridStep = 0.5f; // Fast, representative surface grid for crowd real-time raycasting
-    public float comprehensionTime = 1.0f; // Minimum required human comprehension time (t)
-    public bool showDiscreteNodesGizmo = true;
-    
-    [HideInInspector]
-    public List<Vector3> discreteNodes = new List<Vector3>();
-    [HideInInspector]
-    public List<Vector3> frontDiscreteNodes = new List<Vector3>();
-    [HideInInspector]
-    public List<Vector3> backDiscreteNodes = new List<Vector3>();
+    [Header("Comprehension Parameters")]
+    [Tooltip("Minimum required human comprehension time in seconds (t).")]
+    public float comprehensionTime = 1.0f;
 
     private DataCollector dataCollector; // Reference to the DataCollector
 
@@ -136,10 +124,7 @@ public class VisibilityVolume : MonoBehaviour
         }
 
 
-        if (useDiscretization)
-        {
-            GenerateDiscreteNodes();
-        }
+
     }
 
     void Awake()
@@ -186,50 +171,7 @@ public class VisibilityVolume : MonoBehaviour
 
         
         // Generate discrete nodes for raycasting
-        if (useDiscretization)
-        {
-            GenerateDiscreteNodes();
-        }
-    }
 
-    public void GenerateDiscreteNodes()
-    {
-        discreteNodes.Clear();
-        frontDiscreteNodes.Clear();
-        backDiscreteNodes.Clear();
-        
-        // Ensure strictly positive step to avoid infinite loops
-        if (gridStep <= 0.001f) gridStep = 0.01f;
-
-        // Calculate half dimensions
-        float halfWidth = signWidth * 0.5f;
-        float halfHeight = signHeight * 0.5f;
-
-        Vector3 origin = transform.position;
-        Vector3 uFront = GetFrontRight();
-        Vector3 vFront = GetFrontUp();
-
-        Vector3 uBack = GetBackRight();
-        Vector3 vBack = GetBackUp();
-
-        for (float x = -halfWidth; x <= halfWidth + 0.001f; x += gridStep)
-        {
-            for (float y = -halfHeight; y <= halfHeight + 0.001f; y += gridStep)
-            {
-                // Front face node (tilted down towards oncoming crowd)
-                Vector3 wPosFront = origin + x * uFront + y * vFront;
-                frontDiscreteNodes.Add(wPosFront);
-                discreteNodes.Add(wPosFront);
-
-                if (isDoubleSided)
-                {
-                    // Reflected back face node (also tilted down towards oncoming crowd)
-                    Vector3 wPosBack = origin + x * uBack + y * vBack;
-                    backDiscreteNodes.Add(wPosBack);
-                    discreteNodes.Add(wPosBack);
-                }
-            }
-        }
     }
 
     // Update is called once per frame
@@ -263,67 +205,6 @@ public class VisibilityVolume : MonoBehaviour
             Vector3 vBack = GetBackUp();
             DrawConeGizmo(ViewingDistance, halfHorizRad, halfVertRad, origin, nBack, uBack, vBack);
         }
-
-        // Draw discrete nodes grid and sign face outlines if enabled
-        if (useDiscretization && showDiscreteNodesGizmo)
-        {
-            float hw = signWidth * 0.5f;
-            float hh = signHeight * 0.5f;
-
-            // Draw front face wireframe
-            Gizmos.color = Color.yellow;
-            DrawFaceWireframe(origin, hw, hh, uFront, vFront);
-
-            if (isDoubleSided)
-            {
-                Vector3 uBack = GetBackRight();
-                Vector3 vBack = GetBackUp();
-                DrawFaceWireframe(origin, hw, hh, uBack, vBack);
-            }
-
-            // Draw individual nodes
-            Gizmos.color = Color.red;
-            if (Application.isPlaying)
-            {
-                foreach (var node in discreteNodes)
-                {
-                    Gizmos.DrawSphere(node, 0.02f);
-                }
-            }
-            else
-            {
-                float step = gridStep > 0.01f ? gridStep : 0.1f;
-                Vector3 uBack = isDoubleSided ? GetBackRight() : Vector3.zero;
-                Vector3 vBack = isDoubleSided ? GetBackUp() : Vector3.zero;
-
-                for (float x = -hw; x <= hw + 0.001f; x += step)
-                {
-                    for (float y = -hh; y <= hh + 0.001f; y += step)
-                    {
-                        Vector3 wPosFront = origin + x * uFront + y * vFront;
-                        Gizmos.DrawSphere(wPosFront, 0.02f);
-
-                        if (isDoubleSided)
-                        {
-                            Vector3 wPosBack = origin + x * uBack + y * vBack;
-                            Gizmos.DrawSphere(wPosBack, 0.02f);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    void DrawFaceWireframe(Vector3 origin, float hw, float hh, Vector3 u, Vector3 v)
-    {
-        Vector3 c1 = origin + (-hw * u + -hh * v);
-        Vector3 c2 = origin + (hw * u + -hh * v);
-        Vector3 c3 = origin + (hw * u + hh * v);
-        Vector3 c4 = origin + (-hw * u + hh * v);
-        Gizmos.DrawLine(c1, c2);
-        Gizmos.DrawLine(c2, c3);
-        Gizmos.DrawLine(c3, c4);
-        Gizmos.DrawLine(c4, c1);
     }
 
     void DrawConeGizmo(float radius, float halfHorizRad, float halfVertRad, Vector3 p, Vector3 n, Vector3 u, Vector3 v)

@@ -17,8 +17,6 @@ public class Vision : MonoBehaviour
     private int agentId; // Unique identifier for the agent
     private string agentType; // Type of agent
 
-    // Discretization parameters
-    public float criticalThreshold = 0.23f; // 23% Detection Area Ratio
 
     DataCollector dataCollector; // Reference to the DataCollector
     AgentData agentData; // Reference to the AgentData for this agent
@@ -193,11 +191,7 @@ public class Vision : MonoBehaviour
 
             if (!signData.sawSign)
             {
-                bool canSee = vca.useDiscretization
-                    ? CalculateDARatio(transform.position, vca, signData) >= criticalThreshold
-                    : IfInVcaAndSignIsVisible(transform.position, vca, signData);
-
-                signData.canSeeSign = canSee;
+                signData.canSeeSign = HasLineOfSightToSign(transform.position, vca, signData);
             }
         }
         else if (signData.isInVCA)
@@ -243,85 +237,30 @@ public class Vision : MonoBehaviour
         }
     }
 
-    public float CalculateDARatio(Vector3 origin, VisibilityVolume vca, AgentSignData signData)
-    {
-        if (vca == null) return 0f;
-
-        List<Vector3> targetNodes;
-        if (vca.isDoubleSided)
-        {
-            Vector3 diff = origin - vca.transform.position;
-            bool isFrontSide = Vector3.Dot(vca.GetFrontNormal(), diff) >= 0f;
-            targetNodes = isFrontSide ? vca.frontDiscreteNodes : vca.backDiscreteNodes;
-            if (targetNodes == null || targetNodes.Count == 0)
-                targetNodes = vca.discreteNodes;
-        }
-        else
-        {
-            targetNodes = vca.discreteNodes;
-        }
-
-        if (targetNodes == null || targetNodes.Count == 0) return 0f;
-
-        Vector3 directionToSign = (vca.transform.position - origin).normalized;
-
-        // Field of View check (120 degrees)
-        float fovAngle = 120f; 
-        float halfFovRad = fovAngle * 0.5f * Mathf.Deg2Rad;
-        float minCosFov = Mathf.Cos(halfFovRad);
-
-        if (Vector3.Dot(transform.forward, directionToSign) < minCosFov) return 0f;
-
-        int mask = GetObstacleAgentMask();
-
-        int totalNodes = targetNodes.Count;
-        int visibleNodes = 0;
-
-        foreach (var node in targetNodes)
-        {
-            Vector3 toNode = node - origin;
-            float distToNode = toNode.magnitude;
-            if (distToNode <= 0.001f) continue;
-            Vector3 directionToNode = toNode / distToNode;
-
-            if (Vector3.Dot(transform.forward, directionToNode) < minCosFov) continue;
-
-            if (Physics.Raycast(origin, directionToNode, out RaycastHit hit, distToNode + 0.05f, mask))
-            {
-                if (hit.collider.gameObject == vca.gameObject || hit.distance >= distToNode - 0.05f)
-                {
-                    visibleNodes++;
-                    Color rayColor = signData.sawSign ? Color.green : Color.yellow;
-                    Debug.DrawRay(origin, directionToNode * hit.distance, rayColor);
-                }
-            }
-        }
-
-        float daRatio = (float)visibleNodes / totalNodes;
-        return daRatio;
-    }
-
-    public bool IfInVcaAndSignIsVisible(Vector3 origin, VisibilityVolume vca, AgentSignData signData)
+    public bool HasLineOfSightToSign(Vector3 origin, VisibilityVolume vca, AgentSignData signData)
     {
         if (vca == null) return false;
 
-        Vector3 directionToSign = (vca.transform.position - origin).normalized;
+        Vector3 toSign = vca.transform.position - origin;
+        float distToSign = toSign.magnitude;
+        if (distToSign <= 0.001f) return false;
 
-        float fovAngle = 120f; 
-        float halfFovRad = fovAngle * 0.5f * Mathf.Deg2Rad;
-        float minCosFov = Mathf.Cos(halfFovRad);
+        Vector3 directionToSign = toSign / distToSign;
+
+        // Field of View check (120 degrees horizontal cone: half angle 60 deg -> cos(60) = 0.5)
+        const float minCosFov = 0.5f;
 
         if (Vector3.Dot(transform.forward, directionToSign) < minCosFov) return false;
 
         int mask = GetObstacleAgentMask();
 
-        if (Physics.Raycast(origin, directionToSign, out RaycastHit hit, vca.ViewingDistance, mask))
+        if (Physics.Raycast(origin, directionToSign, out RaycastHit hit, distToSign + 0.05f, mask))
         {
-            if (hit.collider.gameObject == vca.gameObject)
+            if (hit.collider.gameObject == vca.gameObject || hit.distance >= distToSign - 0.05f)
             {
                 Color rayColor = signData.sawSign ? Color.green : Color.yellow;
                 Debug.DrawRay(origin, directionToSign * hit.distance, rayColor);
-                return true; 
+                return true;
             }
             else
             {

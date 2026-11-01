@@ -178,8 +178,7 @@ public class RunManager : MonoBehaviour
             sign.tiltAngle = param.signTilt;
             sign.ApplyTilt();
 
-            if (sign.useDiscretization)
-                sign.GenerateDiscreteNodes();
+
         }
 
         // Apply crowd density / spawn rate to SpawnerManager and spawners
