@@ -35,6 +35,8 @@ public class Vision : MonoBehaviour
     public float checkInterval = 0.05f; // Default: 20 Hz (0.05s interval) for high occlusion accuracy
 
     private List<VisibilityVolume> activeVCAs = new List<VisibilityVolume>(); // Track which VCAs we are physically inside
+    private Agent parentAgent;
+    private int lastTrackedPathIndex = -1;
 
     void Awake()
     {
@@ -65,7 +67,7 @@ public class Vision : MonoBehaviour
 
         if (dataCollector != null)
         {
-            Agent parentAgent = transform.parent != null ? transform.parent.GetComponent<Agent>() : null;
+            parentAgent = transform.parent != null ? transform.parent.GetComponent<Agent>() : null;
             int startNode = (parentAgent != null && parentAgent.path != null && parentAgent.path.Count > 0) ? parentAgent.path[0] : 0;
             int goalNode = (parentAgent != null && parentAgent.path != null && parentAgent.path.Count > 0) ? parentAgent.path[^1] : 0;
             float agentHeight = transform.parent != null && transform.parent.GetComponent<CapsuleCollider>() != null ? transform.parent.GetComponent<CapsuleCollider>().height : 1.8f;
@@ -115,10 +117,28 @@ public class Vision : MonoBehaviour
         if (agentData == null || agentData.signTracking == null || agentData.signTracking.Count == 0) return;
 
         // Trace Path Analytics: Nodes Navigated
-        Agent myAgent = transform.parent != null ? transform.parent.GetComponent<Agent>() : null;
-        if (myAgent != null)
+        if (parentAgent != null && parentAgent.path != null)
         {
-            agentData.totalNodesNavigated = myAgent.path != null ? myAgent.path.Count : 0;
+            int currentIdx = parentAgent.pathIndex;
+            if (currentIdx > lastTrackedPathIndex)
+            {
+                lastTrackedPathIndex = currentIdx;
+                agentData.totalNodesNavigated = Mathf.Min(currentIdx, parentAgent.path.Count);
+
+                bool detectedAtNode = false;
+                foreach (var st in agentData.signTracking.Values)
+                {
+                    if (st.isInVCA && (st.canSeeSign || st.sawSign))
+                    {
+                        detectedAtNode = true;
+                        break;
+                    }
+                }
+                if (detectedAtNode)
+                {
+                    agentData.nodesWithDetection++;
+                }
+            }
         }
 
         checkTimer += Time.deltaTime;
