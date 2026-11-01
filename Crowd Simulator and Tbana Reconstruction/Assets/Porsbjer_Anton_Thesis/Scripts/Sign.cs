@@ -22,7 +22,6 @@ public class VisibilityVolume : MonoBehaviour
 
     [Header("Visibility Parameters")]
     public float ThetaDegrees = 90f; // Angle in degrees
-    private float Theta; // Angle in radians
     public float ViewingDistance = 15.0f; // View distance (in meters)
 
     [Header("Target Audience Filtering")]
@@ -136,7 +135,6 @@ public class VisibilityVolume : MonoBehaviour
             SyncTiltFromTransform();
         }
 
-        Theta = ThetaDegrees * Mathf.Deg2Rad;
 
         if (useDiscretization)
         {
@@ -186,8 +184,6 @@ public class VisibilityVolume : MonoBehaviour
             }
         }
 
-        // Initialize the volume parameters
-        Theta = ThetaDegrees * Mathf.Deg2Rad; // Convert angle to radians
         
         // Generate discrete nodes for raycasting
         if (useDiscretization)

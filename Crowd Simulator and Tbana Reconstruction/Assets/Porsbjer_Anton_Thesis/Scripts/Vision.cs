@@ -23,12 +23,6 @@ public class Vision : MonoBehaviour
     DataCollector dataCollector; // Reference to the DataCollector
     AgentData agentData; // Reference to the AgentData for this agent
 
-    public Vector3 axis = Vector3.forward;
-    [Range(0f, 180f)] public float angle = 60f; // full angle in degrees
-    public float radius = 5f;
-    public int circleSteps = 36;
-    public Color gizmoColor = Color.cyan;
-
     private float checkTimer = 0f;
     [Header("Evaluation Frequency")]
     [Tooltip("Time interval in seconds between raycast visibility checks. Lower values increase occlusion accuracy but require more CPU. Set to 0 for per-frame checks.")]
@@ -71,7 +65,7 @@ public class Vision : MonoBehaviour
             int startNode = (parentAgent != null && parentAgent.path != null && parentAgent.path.Count > 0) ? parentAgent.path[0] : 0;
             int goalNode = (parentAgent != null && parentAgent.path != null && parentAgent.path.Count > 0) ? parentAgent.path[^1] : 0;
             float agentHeight = transform.parent != null && transform.parent.GetComponent<CapsuleCollider>() != null ? transform.parent.GetComponent<CapsuleCollider>().height : 1.8f;
-            float agentEyeHeight = transform.transform.position.y;
+            float agentEyeHeight = transform.position.y;
             
             agentData = new AgentData(agentId, agentType, startNode, goalNode, agentHeight, agentEyeHeight);
             
