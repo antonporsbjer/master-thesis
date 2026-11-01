@@ -271,6 +271,15 @@ def analyze_scenario_e(df, output_dir, run_name="Scenario_E_Combined", sign_filt
     df['CleanAgentType'] = df['AgentType'].apply(clean_agent_type)
     df['InVCA'] = df['TimeInVCA'] > 0
 
+    # Exclude Run 29 (erroneous 5.0m run to be re-simulated later)
+    if 'RunIndex' in df.columns:
+        initial_len = len(df)
+        df = df[df['RunIndex'] != 29].copy()
+        if len(df) < initial_len:
+            print(f"Excluded Run 29 ({initial_len - len(df)} records removed).")
+    if 'SignHeight' in df.columns:
+        df = df[pd.to_numeric(df['SignHeight'], errors='coerce') < 4.5].copy()
+
     if 'SignTiltAngle' not in df.columns:
         df['SignTiltAngle'] = 0.0
     else:
@@ -906,7 +915,7 @@ def generate_e_text_report(df, vca_df, anova_df, anova_height_df, reg_df, r2, ad
 
     md.append("## 10. Key Methodological Takeaways for Master's Thesis")
     md.append("1. **Occlusion Non-Linearity in Constrained Geometry**: In a straight funnel corridor, high crowd density severely penalizes shorter cohorts. While Adult Male visibility degrades by only **2.56 percentage points** (from 99.08% to 96.52%), Wheelchair accessibility degrades by **16.63 percentage points** (from 93.87% to 77.24%), causing the demographic disparity gap to nearly **quadruple from 5.21% to 19.28%**.")
-    md.append("2. **Mounting Height as the Dominant Countermeasure**: Raising mounting height from 2.0m to 2.5m and 3.0m produces dramatic accessibility gains for wheelchair users (improving from **68.04% at 2.0m to 90.17% at 3.0m** and **93.45% at 5.0m**). At 3.0m height, the Male-Wheelchair inequality gap is compressed from **26.30% down to 7.57%**.")
+    md.append("2. **Mounting Height as the Dominant Countermeasure**: Raising mounting height from 2.0m to 2.5m and 3.0m produces dramatic accessibility gains for wheelchair users (improving from **68.04% at 2.0m to 90.17% at 3.0m**). At 3.0m height, the Male-Wheelchair inequality gap is compressed from **26.30% down to 7.57%**.")
     md.append("3. **Shielding Vulnerable Cohorts Under Congestion**: At 2.0m height, wheelchair visibility under extreme crowd density collapses to **60.18%**. Elevating the sign to 3.0m maintains wheelchair visibility at **88.57%**, effectively neutralising 71% of the density-induced occlusion loss.")
     md.append("4. **Downward Pitch Inverted-U Behavior**: Pitch tilt yields the lowest demographic disparity at **30°** (14.94% gap vs 15.71% at 15° and 16.04% at 45°). Excessive pitch at 45° clips the catchment volume against the floor, slightly reducing in-VCA visibility across all cohorts.")
     md.append("5. **Comprehension Threshold Vulnerability**: Requiring $t_{\\text{comp}} = 2.4$ s (`Sign_Main`) within a shorter 10m envelope results in lower target detection (69.69% overall, 83.24% in-VCA) than $t_{\\text{comp}} = 1.0$ s with a 15m envelope (`Sign_Hotel`: 83.26% overall, 91.81% in-VCA). Pedestrians traversing the funnel frequently experience brief intermittent occlusions that reset the continuous 2.4s comprehension timer.")
@@ -938,9 +947,9 @@ def main():
         print("Error: No visibility CSV files found. Please specify --file or --dir.")
         sys.exit(1)
 
-    # Filter out empty or corrupted files (<10 lines / <1KB)
-    valid_files = [f for f in sorted(target_files) if os.path.exists(f) and os.path.getsize(f) > 1000]
-    print(f"Found {len(target_files)} target file(s), {len(valid_files)} valid data runs (>1KB).")
+    # Filter out empty, corrupted, or erroneous runs (<10 lines / <1KB or run29)
+    valid_files = [f for f in sorted(target_files) if os.path.exists(f) and os.path.getsize(f) > 1000 and 'run29' not in os.path.basename(f)]
+    print(f"Found {len(target_files)} target file(s), {len(valid_files)} valid data runs (>1KB, excluding Run 29).")
 
     if len(valid_files) == 1:
         df = pd.read_csv(valid_files[0])
