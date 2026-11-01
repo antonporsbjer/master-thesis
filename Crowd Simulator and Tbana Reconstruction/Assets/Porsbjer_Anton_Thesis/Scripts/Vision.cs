@@ -74,7 +74,9 @@ public class Vision : MonoBehaviour
             agentData = new AgentData(agentId, agentType, startNode, goalNode, agentHeight, agentEyeHeight);
             
             // Initialize tracking for all active signs in the scene
-            VisibilityVolume[] targetSigns = FindObjectsOfType<VisibilityVolume>();
+            var targetSigns = VisibilityVolume.AllSigns.Count > 0
+                ? (IEnumerable<VisibilityVolume>)VisibilityVolume.AllSigns
+                : FindObjectsOfType<VisibilityVolume>();
 
             foreach (var signVca in targetSigns)
             {

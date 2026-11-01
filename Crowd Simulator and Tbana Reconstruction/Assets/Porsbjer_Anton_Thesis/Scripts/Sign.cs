@@ -5,6 +5,18 @@ using UnityEngine;
 // Visibility Area (VCA)
 public class VisibilityVolume : MonoBehaviour
 {
+    public static readonly List<VisibilityVolume> AllSigns = new List<VisibilityVolume>();
+
+    private void OnEnable()
+    {
+        if (!AllSigns.Contains(this))
+            AllSigns.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        AllSigns.Remove(this);
+    }
     [Header("Sign Identification")]
     public string signName = "Sign_Main";
 
