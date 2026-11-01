@@ -108,15 +108,42 @@ public class DataCollector : MonoBehaviour
         {
             try
             {
-                if (!Directory.Exists(customOutputDirectory))
-                    Directory.CreateDirectory(customOutputDirectory);
-                return customOutputDirectory;
+                string resolved = Path.IsPathRooted(customOutputDirectory)
+                    ? customOutputDirectory
+                    : Path.GetFullPath(Path.Combine(Application.dataPath, "..", customOutputDirectory));
+                if (!Directory.Exists(resolved))
+                    Directory.CreateDirectory(resolved);
+                return resolved;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[DataCollector] Custom output directory '{customOutputDirectory}' error: {ex.Message}. Using persistentDataPath.");
             }
         }
+
+        // Auto-route to master-thesis/Data_analysis/data/<scenario>
+        try
+        {
+            string projectDataDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Data_analysis/data"));
+            if (Directory.Exists(projectDataDir))
+            {
+                string scenarioName = (dataRecord != null && dataRecord.global != null && !string.IsNullOrWhiteSpace(dataRecord.global.scenarioId))
+                    ? dataRecord.global.scenarioId.Trim()
+                    : UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                
+                if (scenarioName.EndsWith("_scenario", StringComparison.OrdinalIgnoreCase))
+                    scenarioName = scenarioName.Substring(0, scenarioName.Length - 9);
+
+                scenarioName = scenarioName.Replace('_', '-');
+
+                string scenarioFolder = Path.Combine(projectDataDir, scenarioName);
+                if (!Directory.Exists(scenarioFolder))
+                    Directory.CreateDirectory(scenarioFolder);
+                return scenarioFolder;
+            }
+        }
+        catch { }
+
         return Application.persistentDataPath;
     }
 
