@@ -94,7 +94,8 @@ public class SignAreaDensityTracker : MonoBehaviour
                 if (targetSign != null)
                 {
                     // Sector area = (Theta / 360) * pi * R^2
-                    measuredAreaM2 = (targetSign.ThetaDegrees / 360f) * Mathf.PI * Mathf.Pow(targetSign.ViewingDistance, 2);
+                    float singleArea = (targetSign.ThetaDegrees / 360f) * Mathf.PI * Mathf.Pow(targetSign.ViewingDistance, 2);
+                    measuredAreaM2 = targetSign.isDoubleSided ? singleArea * 2f : singleArea;
                 }
                 else
                 {
@@ -202,10 +203,18 @@ public class SignAreaDensityTracker : MonoBehaviour
                     float dist = toAgent.magnitude;
                     if (dist <= targetSign.ViewingDistance)
                     {
-                        float angle = Vector3.Angle(signForward, toAgent);
-                        if (angle <= targetSign.ThetaDegrees * 0.5f)
+                        float angleFront = Vector3.Angle(signForward, toAgent);
+                        if (angleFront <= targetSign.ThetaDegrees * 0.5f)
                         {
                             count++;
+                        }
+                        else if (targetSign.isDoubleSided)
+                        {
+                            float angleBack = Vector3.Angle(-signForward, toAgent);
+                            if (angleBack <= targetSign.ThetaDegrees * 0.5f)
+                            {
+                                count++;
+                            }
                         }
                     }
                     break;
