@@ -174,9 +174,8 @@ public class DataCollector : MonoBehaviour
                 {
                     dataRecord.global.measuredAverageDensity = densityTracker.AverageDensity;
                     dataRecord.global.measuredPeakDensity = densityTracker.PeakDensity;
-                    dataRecord.global.crowdDensityAlpha = densityTracker.AverageDensity;
                 }
-                else if (SimulationGrid.instance != null)
+                else if (SimulationGrid.instance != null && dataRecord.global.crowdDensityAlpha == 0f)
                 {
                     dataRecord.global.crowdDensityAlpha = SimulationGrid.instance.alpha;
                 }
