@@ -147,35 +147,12 @@ public class Vision : MonoBehaviour
             if (checkInterval > 0f) checkTimer -= checkInterval;
             else checkTimer = 0f;
 
-            // Evaluate all active signs tracked by this agent
+            // Evaluate all active signs (handles enter, visibility check, and exit in one pass)
             foreach (var kvp in agentData.signTracking)
             {
                 VisibilityVolume vca = kvp.Key;
-                if (vca == null) continue;
-                EvaluateSignVisibility(vca);
-            }
-
-            // 2. Check for exits! Must iterate backwards because we might remove items.
-            for (int i = activeVCAs.Count - 1; i >= 0; i--)
-            {
-                VisibilityVolume vca = activeVCAs[i];
-                if (vca == null || !agentData.signTracking.TryGetValue(vca, out AgentSignData signData))
-                {
-                    activeVCAs.RemoveAt(i);
-                    continue;
-                }
-
-                bool currentlyInVCA = IsWithinVolume(transform.position, vca);
-                if (!currentlyInVCA)
-                {
-                    float exitTime = Time.time;
-                    signData.isInVCA = false;
-                    signData.timeInVCA += (exitTime - signData.timeStampEnteredVCA);
-                    signData.continuousExposureTime = 0f; 
-                    signData.canSeeSign = false;
-                    signData.timesInVCA++;
-                    activeVCAs.RemoveAt(i);
-                }
+                if (vca != null)
+                    EvaluateSignVisibility(vca);
             }
         }
 
@@ -210,34 +187,34 @@ public class Vision : MonoBehaviour
 
         bool currentlyInVCA = IsWithinVolume(transform.position, vca);
 
-        if (currentlyInVCA && !signData.isInVCA)
+        if (currentlyInVCA)
         {
-            signData.timeStampEnteredVCA = Time.time;
-            signData.isInVCA = true;
-            if (!activeVCAs.Contains(vca))
+            if (!signData.isInVCA)
             {
-                activeVCAs.Add(vca);
+                signData.timeStampEnteredVCA = Time.time;
+                signData.isInVCA = true;
+                if (!activeVCAs.Contains(vca))
+                    activeVCAs.Add(vca);
             }
-        }
 
-        if (currentlyInVCA && signData.isInVCA)
-        {
             if (!signData.sawSign)
             {
-                bool canSee = false;
-                
-                if (vca.useDiscretization)
-                {
-                    float daRatio = CalculateDARatio(transform.position, vca, signData);
-                    if (daRatio >= criticalThreshold) canSee = true;
-                }
-                else
-                {
-                    canSee = IfInVcaAndSignIsVisible(transform.position, vca, signData);
-                }
+                bool canSee = vca.useDiscretization
+                    ? CalculateDARatio(transform.position, vca, signData) >= criticalThreshold
+                    : IfInVcaAndSignIsVisible(transform.position, vca, signData);
 
                 signData.canSeeSign = canSee;
             }
+        }
+        else if (signData.isInVCA)
+        {
+            // Agent exited this VCA
+            signData.isInVCA = false;
+            signData.timeInVCA += (Time.time - signData.timeStampEnteredVCA);
+            signData.continuousExposureTime = 0f;
+            signData.canSeeSign = false;
+            signData.timesInVCA++;
+            activeVCAs.Remove(vca);
         }
     }
 
