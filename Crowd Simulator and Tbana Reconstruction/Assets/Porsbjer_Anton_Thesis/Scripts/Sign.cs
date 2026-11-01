@@ -47,7 +47,7 @@ public class VisibilityVolume : MonoBehaviour
     public bool useDiscretization = true;
     public float signWidth = 2.0f;
     public float signHeight = 0.5f;
-    public float gridStep = 0.1f; // 0.01f is too fine for real-time raycasting
+    public float gridStep = 0.5f; // Fast, representative surface grid for crowd real-time raycasting
     public float comprehensionTime = 1.0f; // Minimum required human comprehension time (t)
     public bool showDiscreteNodesGizmo = true;
     

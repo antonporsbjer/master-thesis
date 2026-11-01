@@ -279,13 +279,16 @@ public class Vision : MonoBehaviour
 
         foreach (var node in targetNodes)
         {
-            Vector3 directionToNode = (node - origin).normalized;
-            
-            if (Vector3.Dot(transform.forward, directionToNode) < minCosFov) continue; 
+            Vector3 toNode = node - origin;
+            float distToNode = toNode.magnitude;
+            if (distToNode <= 0.001f) continue;
+            Vector3 directionToNode = toNode / distToNode;
 
-            if (Physics.Raycast(origin, directionToNode, out RaycastHit hit, vca.ViewingDistance, mask))
+            if (Vector3.Dot(transform.forward, directionToNode) < minCosFov) continue;
+
+            if (Physics.Raycast(origin, directionToNode, out RaycastHit hit, distToNode + 0.05f, mask))
             {
-                if (hit.collider.gameObject == vca.gameObject)
+                if (hit.collider.gameObject == vca.gameObject || hit.distance >= distToNode - 0.05f)
                 {
                     visibleNodes++;
                     Color rayColor = signData.sawSign ? Color.green : Color.yellow;
