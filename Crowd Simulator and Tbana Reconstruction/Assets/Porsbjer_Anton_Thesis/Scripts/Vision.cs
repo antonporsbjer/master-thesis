@@ -5,7 +5,15 @@ using UnityEngine;
 
 public class Vision : MonoBehaviour
 {
-    private static int nextAgentId = 0; // Static counter for unique IDs
+    private static int nextAgentId = 0;
+    private static int obstacleAgentMask = -1;
+    private static int GetObstacleAgentMask()
+    {
+        if (obstacleAgentMask == -1)
+            obstacleAgentMask = LayerMask.GetMask("Obstacle", "Agent");
+        return obstacleAgentMask;
+    }
+    // Static counter for unique IDs
     private int agentId; // Unique identifier for the agent
     private string agentType; // Type of agent
 
@@ -271,8 +279,7 @@ public class Vision : MonoBehaviour
 
         if (Vector3.Dot(transform.forward, directionToSign) < minCosFov) return 0f;
 
-        string[] layerNames = { "Obstacle", "Agent" };
-        int mask = LayerMask.GetMask(layerNames);
+        int mask = GetObstacleAgentMask();
 
         int totalNodes = targetNodes.Count;
         int visibleNodes = 0;
@@ -310,8 +317,7 @@ public class Vision : MonoBehaviour
 
         if (Vector3.Dot(transform.forward, directionToSign) < minCosFov) return false;
 
-        string[] layerNames = { "Obstacle", "Agent" };
-        int mask = LayerMask.GetMask(layerNames);
+        int mask = GetObstacleAgentMask();
 
         if (Physics.Raycast(origin, directionToSign, out RaycastHit hit, vca.ViewingDistance, mask))
         {
