@@ -13,6 +13,44 @@ public class VisibilityVolume : MonoBehaviour
     private float Theta; // Angle in radians
     public float ViewingDistance = 15.0f; // View distance (in meters)
 
+    [Header("ISO 3864-1 Viewing Distance")]
+    [Tooltip("If enabled, uses ISO 3864-1 distance factors (z0 * cos(alpha) * signHeight) instead of fixed ViewingDistance.")]
+    public bool useIsoDistance = false;
+
+    [Tooltip("ISO 3864-1 perpendicular observation distance factor z0 (default 60).")]
+    [Min(0f)]
+    public float isoDistanceFactorZ0 = 60f;
+
+    /// <summary>
+    /// Maximum viewing distance along the sign normal (alpha = 0): z0 * signHeight when ISO mode is enabled, otherwise ViewingDistance.
+    /// </summary>
+    public float MaxViewingDistance => useIsoDistance ? Mathf.Max(0f, isoDistanceFactorZ0 * signHeight) : ViewingDistance;
+
+    /// <summary>
+    /// Returns the ISO 3864-1 or fixed viewing distance for an observer at angle alpha from the given face normal.
+    /// </summary>
+    public float GetViewingDistanceForDirection(Vector3 faceNormal, Vector3 dirFromSign)
+    {
+        if (!useIsoDistance) return ViewingDistance;
+        float cosAlpha = Vector3.Dot(faceNormal.normalized, dirFromSign.normalized);
+        if (cosAlpha <= 0f) return 0f;
+        return MaxViewingDistance * cosAlpha;
+    }
+
+    /// <summary>
+    /// Checks whether a world-space offset from the sign (observerPos - signPos) is within the face's viewing distance.
+    /// </summary>
+    public bool IsWithinFaceDistance(Vector3 faceNormal, Vector3 offsetFromSign)
+    {
+        float sqrDist = offsetFromSign.sqrMagnitude;
+        float maxDist = MaxViewingDistance;
+        if (!useIsoDistance) return sqrDist <= maxDist * maxDist;
+        if (sqrDist <= 1e-8f) return maxDist > 0f;
+
+        float dot = Vector3.Dot(faceNormal.normalized, offsetFromSign);
+        return dot > 0f && sqrDist <= maxDist * dot;
+    }
+
     [Header("Target Audience Filtering")]
     [Tooltip("Allowed start nodes for target audience (e.g. 2, 4, 6 for Sign_Main). Leave empty if all agents are target audience.")]
     public List<int> targetStartNodes = new List<int>();
@@ -168,7 +206,7 @@ public class VisibilityVolume : MonoBehaviour
                 dataCollector.dataRecord.global.signPositionZ = transform.position.z;
                 dataCollector.dataRecord.global.signOrientation = transform.rotation.eulerAngles.y;
                 dataCollector.dataRecord.global.signTiltAngle = tiltAngle;
-                dataCollector.dataRecord.global.vcaDistance = ViewingDistance;
+                dataCollector.dataRecord.global.vcaDistance = MaxViewingDistance;
                 dataCollector.dataRecord.global.vcaAngle = ThetaDegrees;
                 dataCollector.dataRecord.global.signComprehensionTime = comprehensionTime;
             }
@@ -241,11 +279,19 @@ public class VisibilityVolume : MonoBehaviour
         float halfHorizRad = Mathf.Deg2Rad * ThetaDegrees * 0.5f;
         float halfVertRad = (ThetaVerticalDegrees > 0f ? ThetaVerticalDegrees : ThetaDegrees) * Mathf.Deg2Rad * 0.5f;
 
-        // Draw sphere boundary
-        Gizmos.DrawWireSphere(origin, ViewingDistance);
+        float maxDist = MaxViewingDistance;
+
+        if (useIsoDistance)
+        {
+            Gizmos.DrawWireSphere(origin + nFront * (maxDist * 0.5f), maxDist * 0.5f);
+        }
+        else
+        {
+            Gizmos.DrawWireSphere(origin, maxDist);
+        }
 
         // Draw front cone (tilts down towards crowd in front)
-        DrawConeGizmo(ViewingDistance, halfHorizRad, halfVertRad, origin, nFront, uFront, vFront);
+        DrawConeGizmo(maxDist, halfHorizRad, halfVertRad, origin, nFront, uFront, vFront);
 
         if (isDoubleSided)
         {
@@ -253,7 +299,11 @@ public class VisibilityVolume : MonoBehaviour
             Vector3 nBack = GetBackNormal();
             Vector3 uBack = GetBackRight();
             Vector3 vBack = GetBackUp();
-            DrawConeGizmo(ViewingDistance, halfHorizRad, halfVertRad, origin, nBack, uBack, vBack);
+            if (useIsoDistance)
+            {
+                Gizmos.DrawWireSphere(origin + nBack * (maxDist * 0.5f), maxDist * 0.5f);
+            }
+            DrawConeGizmo(maxDist, halfHorizRad, halfVertRad, origin, nBack, uBack, vBack);
         }
 
         // Draw discrete nodes grid and sign face outlines if enabled
@@ -339,7 +389,8 @@ public class VisibilityVolume : MonoBehaviour
                 pointDir.Normalize();
             }
 
-            Vector3 rim = p + pointDir * radius;
+            float pointDist = useIsoDistance ? radius * Mathf.Max(0f, Vector3.Dot(n, pointDir)) : radius;
+            Vector3 rim = p + pointDir * pointDist;
             if (i > 0)
                 Gizmos.DrawLine(prev, rim);
             prev = rim;

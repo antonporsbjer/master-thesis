@@ -93,8 +93,17 @@ public class SignAreaDensityTracker : MonoBehaviour
             case MeasurementMode.SignVCA:
                 if (targetSign != null)
                 {
-                    // Sector area = (Theta / 360) * pi * R^2
-                    measuredAreaM2 = (targetSign.ThetaDegrees / 360f) * Mathf.PI * Mathf.Pow(targetSign.ViewingDistance, 2);
+                    if (targetSign.useIsoDistance)
+                    {
+                        float d0 = targetSign.MaxViewingDistance;
+                        float halfRad = Mathf.Min(targetSign.ThetaDegrees * 0.5f, 90f) * Mathf.Deg2Rad;
+                        measuredAreaM2 = 0.25f * d0 * d0 * (2f * halfRad + Mathf.Sin(2f * halfRad));
+                    }
+                    else
+                    {
+                        // Sector area = (Theta / 360) * pi * R^2
+                        measuredAreaM2 = (targetSign.ThetaDegrees / 360f) * Mathf.PI * Mathf.Pow(targetSign.ViewingDistance, 2);
+                    }
                 }
                 else
                 {
@@ -200,10 +209,13 @@ public class SignAreaDensityTracker : MonoBehaviour
             {
                 case MeasurementMode.SignVCA:
                     float dist = toAgent.magnitude;
-                    if (dist <= targetSign.ViewingDistance)
+                    float angle = Vector3.Angle(signForward, toAgent);
+                    if (angle <= targetSign.ThetaDegrees * 0.5f)
                     {
-                        float angle = Vector3.Angle(signForward, toAgent);
-                        if (angle <= targetSign.ThetaDegrees * 0.5f)
+                        float maxDist = targetSign.useIsoDistance
+                            ? (angle < 90f ? targetSign.MaxViewingDistance * Mathf.Cos(angle * Mathf.Deg2Rad) : 0f)
+                            : targetSign.ViewingDistance;
+                        if (dist <= maxDist)
                         {
                             count++;
                         }
@@ -258,14 +270,18 @@ public class SignAreaDensityTracker : MonoBehaviour
                 break;
 
             case MeasurementMode.SignVCA:
-                float r = targetSign.ViewingDistance;
+                float r = targetSign.MaxViewingDistance;
                 float halfAngle = targetSign.ThetaDegrees * 0.5f;
                 Vector3 fwd = targetSign.transform.forward;
                 fwd.y = 0;
                 fwd.Normalize();
 
-                Vector3 leftDir = Quaternion.Euler(0, -halfAngle, 0) * fwd * r;
-                Vector3 rightDir = Quaternion.Euler(0, halfAngle, 0) * fwd * r;
+                float edgeRadius = targetSign.useIsoDistance
+                    ? r * Mathf.Max(0f, Mathf.Cos(halfAngle * Mathf.Deg2Rad))
+                    : r;
+
+                Vector3 leftDir = Quaternion.Euler(0, -halfAngle, 0) * fwd * edgeRadius;
+                Vector3 rightDir = Quaternion.Euler(0, halfAngle, 0) * fwd * edgeRadius;
 
                 Gizmos.DrawLine(pos, pos + leftDir);
                 Gizmos.DrawLine(pos, pos + rightDir);
@@ -275,7 +291,10 @@ public class SignAreaDensityTracker : MonoBehaviour
                 for (int i = 1; i <= arcSegments; i++)
                 {
                     float currentAngle = -halfAngle + (targetSign.ThetaDegrees * i / arcSegments);
-                    Vector3 nextDir = Quaternion.Euler(0, currentAngle, 0) * fwd * r;
+                    float currentRadius = targetSign.useIsoDistance
+                        ? r * Mathf.Max(0f, Mathf.Cos(currentAngle * Mathf.Deg2Rad))
+                        : r;
+                    Vector3 nextDir = Quaternion.Euler(0, currentAngle, 0) * fwd * currentRadius;
                     Vector3 nextPoint = pos + nextDir;
                     Gizmos.DrawLine(prevPoint, nextPoint);
                     prevPoint = nextPoint;

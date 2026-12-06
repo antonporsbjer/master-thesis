@@ -283,7 +283,7 @@ public class Vision : MonoBehaviour
             
             if (Vector3.Dot(transform.forward, directionToNode) < minCosFov) continue; 
 
-            if (Physics.Raycast(origin, directionToNode, out RaycastHit hit, vca.ViewingDistance, mask))
+            if (Physics.Raycast(origin, directionToNode, out RaycastHit hit, vca.MaxViewingDistance, mask))
             {
                 if (hit.collider.gameObject == vca.gameObject)
                 {
@@ -313,7 +313,7 @@ public class Vision : MonoBehaviour
         string[] layerNames = { "Obstacle", "Agent" };
         int mask = LayerMask.GetMask(layerNames);
 
-        if (Physics.Raycast(origin, directionToSign, out RaycastHit hit, vca.ViewingDistance, mask))
+        if (Physics.Raycast(origin, directionToSign, out RaycastHit hit, vca.MaxViewingDistance, mask))
         {
             if (hit.collider.gameObject == vca.gameObject)
             {
@@ -335,7 +335,8 @@ public class Vision : MonoBehaviour
 
         Vector3 diff = origin - vca.transform.position;
         float sqrDist = diff.sqrMagnitude;
-        if (sqrDist > vca.ViewingDistance * vca.ViewingDistance) return false;
+        float maxDist = vca.MaxViewingDistance;
+        if (sqrDist > maxDist * maxDist) return false;
 
         Vector3 dir = diff.normalized;
 
@@ -356,7 +357,7 @@ public class Vision : MonoBehaviour
                 float yFront = Vector3.Dot(vFront, dir);
                 float horizAngle = Mathf.Atan2(Mathf.Abs(xFront), zFront);
                 float vertAngle = Mathf.Atan2(Mathf.Abs(yFront), zFront);
-                if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad)
+                if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad && vca.IsWithinFaceDistance(nFront, diff))
                     return true;
             }
 
@@ -374,7 +375,7 @@ public class Vision : MonoBehaviour
                     float yBack = Vector3.Dot(vBack, dir);
                     float horizAngle = Mathf.Atan2(Mathf.Abs(xBack), zBack);
                     float vertAngle = Mathf.Atan2(Mathf.Abs(yBack), zBack);
-                    if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad)
+                    if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad && vca.IsWithinFaceDistance(nBack, diff))
                         return true;
                 }
             }
@@ -388,14 +389,16 @@ public class Vision : MonoBehaviour
             float minCosTheta = Mathf.Cos(halfThetaRad);
 
             // Front cone (tilts down towards oncoming crowd)
-            float dotFront = Vector3.Dot(vca.GetFrontNormal(), dir);
-            if (dotFront >= minCosTheta) return true;
+            Vector3 nFront = vca.GetFrontNormal();
+            float dotFront = Vector3.Dot(nFront, dir);
+            if (dotFront >= minCosTheta && vca.IsWithinFaceDistance(nFront, diff)) return true;
 
             // Reflected back cone if double-sided (also tilts down towards oncoming crowd)
             if (vca.isDoubleSided)
             {
-                float dotBack = Vector3.Dot(vca.GetBackNormal(), dir);
-                if (dotBack >= minCosTheta) return true;
+                Vector3 nBack = vca.GetBackNormal();
+                float dotBack = Vector3.Dot(nBack, dir);
+                if (dotBack >= minCosTheta && vca.IsWithinFaceDistance(nBack, diff)) return true;
             }
 
             return false;
