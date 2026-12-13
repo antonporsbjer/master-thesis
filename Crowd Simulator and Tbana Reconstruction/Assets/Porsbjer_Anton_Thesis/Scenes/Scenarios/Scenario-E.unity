@@ -1288,7 +1288,7 @@ MonoBehaviour:
   applyAlphaInLegacyMode: 1
   useRingDiameterForPackingDensity: 0
   estimatedCorridorWidth: 4
-  estimatedWalkingSpeed: 0.95
+  estimatedWalkingSpeed: 0.91
   controllerWarmupSeconds: 36
   coarseAdjustmentDurationSeconds: 30
   controlInterval: 1
@@ -1297,15 +1297,16 @@ MonoBehaviour:
   integralGain: 0.05
   errorDeadband: 0.03
   maxRampRateFractionPerSec: 0.2
-  minSpawnFractionOfBase: 0.6
-  maxMultiplierFractionOfBase: 1.45
-  steadyProportionalGain: 0.12
-  steadyIntegralGain: 0.008
-  steadyErrorDeadband: 0.06
-  steadyMaxRampRateFractionPerSec: 0.03
+  minSpawnFractionOfBase: 0.5
+  maxMultiplierFractionOfBase: 1.2
+  steadyProportionalGain: 0.2
+  steadyIntegralGain: 0.02
+  steadyErrorDeadband: 0.03
+  steadyMaxRampRateFractionPerSec: 0.05
   steadyAllowedBandFraction: 0.15
   upstreamBackpressureRatio: 1.25
-  upstreamBufferMeters: 17
+  upstreamBufferMeters: 21
+  spawnAreaCapRatio: 1.2
   minSpawnMultiplier: 0
   maxSpawnMultiplier: 12
   activeControlPhase: Warmup

@@ -52,6 +52,19 @@ public class NewSpawner : MonoBehaviour {
 	public bool usePoisson = false;
     public GameObject agentPrefab;
 
+	[Header("Spawn Area Congestion Control")]
+	[Tooltip("When > 0, defers spawning while local pedestrian density around this spawner exceeds this limit (ped/m^2). Set automatically by RunManager in closed-loop mode.")]
+	[Min(0f)]
+	public float maxLocalSpawnDensity = 0f;
+
+	[Tooltip("Half-extent (m) around the spawner used to check local spawn-zone density.")]
+	[Min(1f)]
+	public float spawnDensityCheckHalfExtent = 4.0f;
+
+	[Tooltip("Effective walkable area (m^2) of the local spawn-zone check region (if <= 0, uses (2 * halfExtent)^2).")]
+	[Min(0f)]
+	public float spawnDensityCheckArea = 0f;
+
 	[Header("Demographic Distribution Ratios")]
 	[Tooltip("Optional custom weighting across agentPrefab children (e.g. for Scenario A-2: 0.25 wheelchair, 0.375 female, 0.375 male)")]
 	public bool useCustomDemographics = false;
@@ -323,6 +336,9 @@ public class NewSpawner : MonoBehaviour {
 			waitTimer -= SimulationGrid.instance != null ? SimulationGrid.instance.dt : Time.deltaTime;
 			yield return null;
 		}
+		while (enabled && spawnRate > 0f && IsSpawnAreaCongested(spawnerNode)) {
+			yield return null;
+		}
 		
 		if (agentList != null && mainScript != null && agentList.Count < mainScript.maxNumberOfAgents && enabled && spawnRate > 0f) 
 		{
@@ -525,6 +541,32 @@ public class NewSpawner : MonoBehaviour {
 		}
 
 		return bestPos;
+	}
+
+	bool IsSpawnAreaCongested(Transform spawnerNode)
+	{
+		if (maxLocalSpawnDensity <= 0f || agentList == null || agentList.Count == 0)
+		{
+			return false;
+		}
+
+		Vector3 center = spawnerNode != null ? spawnerNode.position : transform.position;
+		float halfExtent = Mathf.Max(1f, spawnDensityCheckHalfExtent);
+		float area = spawnDensityCheckArea > 0.01f ? spawnDensityCheckArea : (4f * halfExtent * halfExtent);
+
+		int localCount = 0;
+		for (int i = 0; i < agentList.Count; i++)
+		{
+			Agent a = agentList[i];
+			if (a == null) continue;
+			Vector3 ap = a.tr != null ? a.tr.position : a.transform.position;
+			if (Mathf.Abs(ap.x - center.x) <= halfExtent && Mathf.Abs(ap.z - center.z) <= halfExtent)
+			{
+				localCount++;
+			}
+		}
+
+		return (localCount / area) >= maxLocalSpawnDensity;
 	}
 
 	float CalculateTimeBetweenSpawns()

@@ -58,7 +58,7 @@ public class RunManager : MonoBehaviour
 
     [Tooltip("Expected mean walking speed in m/s used for initial feed-forward spawn rate estimation.")]
     [Min(0.1f)]
-    public float estimatedWalkingSpeed = 0.95f;
+    public float estimatedWalkingSpeed = 0.91f;
 
     [Header("Phase Durations (Simulation Seconds)")]
     [Tooltip("Phase 1 duration (s): Holds initial feed-forward spawn rate while agents fill the corridor.")]
@@ -96,30 +96,30 @@ public class RunManager : MonoBehaviour
 
     [Tooltip("Minimum floor as a fraction of the feed-forward base multiplier (prevents spawning from stopping completely and creating gaps).")]
     [Range(0f, 1f)]
-    public float minSpawnFractionOfBase = 0.60f;
+    public float minSpawnFractionOfBase = 0.50f;
 
     [Tooltip("Maximum multiplier cap as a fraction of the feed-forward base multiplier (prevents runaway spawning when downstream is capped).")]
     [Min(1f)]
-    public float maxMultiplierFractionOfBase = 1.45f;
+    public float maxMultiplierFractionOfBase = 1.20f;
 
     [Header("Phase 3: Steady-State Hold")]
     [Tooltip("Reduced proportional gain during Phase 3 steady-state hold (after warmup + coarse duration).")]
     [Min(0f)]
-    public float steadyProportionalGain = 0.12f;
+    public float steadyProportionalGain = 0.20f;
 
     [Tooltip("Reduced integral gain during Phase 3 steady-state hold.")]
     [Min(0f)]
-    public float steadyIntegralGain = 0.008f;
+    public float steadyIntegralGain = 0.02f;
 
-    [Tooltip("Wider normalized error deadband during Phase 3 steady-state hold to ignore Poisson noise.")]
+    [Tooltip("Normalized error deadband during Phase 3 steady-state hold to ignore Poisson noise while still correcting drift.")]
     [Range(0f, 0.2f)]
-    public float steadyErrorDeadband = 0.06f;
+    public float steadyErrorDeadband = 0.03f;
 
     [Tooltip("Maximum spawn rate change per second (fraction of base multiplier) during Phase 3 steady-state hold.")]
     [Min(0.005f)]
-    public float steadyMaxRampRateFractionPerSec = 0.03f;
+    public float steadyMaxRampRateFractionPerSec = 0.05f;
 
-    [Tooltip("Allowed +/- fractional adjustment around the multiplier settled at the end of Phase 2 during Phase 3.")]
+    [Tooltip("Allowed upward fractional headroom above the multiplier settled at the end of Phase 2 during Phase 3 (downward throttling remains unconstrained down to minSpawnFractionOfBase).")]
     [Range(0f, 0.5f)]
     public float steadyAllowedBandFraction = 0.15f;
 
@@ -130,7 +130,11 @@ public class RunManager : MonoBehaviour
 
     [Tooltip("Corridor length (m) upstream of the measurement box included in smooth full-corridor control feedback.")]
     [Min(0f)]
-    public float upstreamBufferMeters = 17f;
+    public float upstreamBufferMeters = 21f;
+
+    [Tooltip("Local spawn-zone density cap as a multiple of targetDensity (0 disables local spawn gating). Prevents spawn-area pileups when inflow exceeds corridor capacity.")]
+    [Min(0f)]
+    public float spawnAreaCapRatio = 1.20f;
 
     [Tooltip("Absolute minimum spawn rate multiplier allowed for the closed-loop controller.")]
     [Min(0f)]
@@ -452,6 +456,22 @@ public class RunManager : MonoBehaviour
 
         steadyBaselineMultiplier = currentSpawnMultiplier;
 
+        // Configure local spawn-area congestion gate so spawners never pile up jammed agents
+        NewSpawner[] allSceneSpawners = FindObjectsOfType<NewSpawner>();
+        bool enableCap = densityControlMode != DensityControlMode.LegacySpawnRate && spawnAreaCapRatio > 0f && currentTargetDensity > 0f;
+        float capLimit = enableCap ? Mathf.Max(1.2f, currentTargetDensity * spawnAreaCapRatio) : 0f;
+        foreach (NewSpawner spawner in allSceneSpawners)
+        {
+            if (spawner == null) continue;
+            spawner.maxLocalSpawnDensity = capLimit;
+            if (enableCap)
+            {
+                spawner.spawnDensityCheckHalfExtent = 4.0f;
+                float checkWidth = Mathf.Min(2f * spawner.spawnDensityCheckHalfExtent, estimatedCorridorWidth);
+                spawner.spawnDensityCheckArea = 2f * spawner.spawnDensityCheckHalfExtent * checkWidth;
+            }
+        }
+
         // Sync DataCollector global records
         if (dataCollector != null && dataCollector.dataRecord != null && dataCollector.dataRecord.global != null)
         {
@@ -478,7 +498,9 @@ public class RunManager : MonoBehaviour
         controlTimer = 0f;
 
         float rawDensity = densityTracker.CurrentDensity;
-        float controlRawDensity = densityTracker.MeasureExtendedBoxDensity(upstreamBufferMeters);
+        float extendedDensity = densityTracker.MeasureExtendedBoxDensity(upstreamBufferMeters);
+        float upstreamDensity = densityTracker.MeasureBoxUpstreamDensity(upstreamBufferMeters);
+        float controlRawDensity = Mathf.Max(extendedDensity, upstreamDensity);
 
         if (!hasDensitySample)
         {
@@ -496,6 +518,10 @@ public class RunManager : MonoBehaviour
         bool inWarmup = simTimeElapsed < controllerWarmupSeconds;
         bool inSteadyHold = !inWarmup && simTimeElapsed >= phase2EndTime;
 
+        float refMultiplier = Mathf.Max(baseSpawnMultiplier, 0.1f);
+        float effectiveMinMultiplier = Mathf.Clamp(Mathf.Max(minSpawnMultiplier, refMultiplier * minSpawnFractionOfBase), 0f, maxSpawnMultiplier);
+        float effectiveMaxMultiplier = Mathf.Clamp(Mathf.Min(maxSpawnMultiplier, refMultiplier * maxMultiplierFractionOfBase), effectiveMinMultiplier, maxSpawnMultiplier);
+
         if (inWarmup)
         {
             activeControlPhase = "Warmup";
@@ -510,7 +536,7 @@ public class RunManager : MonoBehaviour
             activeControlPhase = "Steady";
             if (!hasLockedSteadyBaseline)
             {
-                steadyBaselineMultiplier = currentSpawnMultiplier;
+                steadyBaselineMultiplier = Mathf.Clamp(currentSpawnMultiplier, effectiveMinMultiplier, refMultiplier * 1.15f);
                 hasLockedSteadyBaseline = true;
             }
         }
@@ -531,18 +557,19 @@ public class RunManager : MonoBehaviour
             normError = 0f;
         }
 
-        float refMultiplier = Mathf.Max(baseSpawnMultiplier, 0.1f);
-        float effectiveMinMultiplier = Mathf.Clamp(Mathf.Max(minSpawnMultiplier, refMultiplier * minSpawnFractionOfBase), 0f, maxSpawnMultiplier);
-        float effectiveMaxMultiplier = Mathf.Clamp(Mathf.Min(maxSpawnMultiplier, refMultiplier * maxMultiplierFractionOfBase), effectiveMinMultiplier, maxSpawnMultiplier);
-
         if (inSteadyHold)
         {
-            float steadyMin = Mathf.Max(effectiveMinMultiplier, steadyBaselineMultiplier * (1f - steadyAllowedBandFraction));
+            // Cap upward headroom in steady phase, but NEVER raise the floor above effectiveMinMultiplier so congestion can always be throttled down
             float steadyMax = Mathf.Min(effectiveMaxMultiplier, steadyBaselineMultiplier * (1f + steadyAllowedBandFraction));
-            if (steadyMax >= steadyMin)
+            if (steadyMax >= effectiveMinMultiplier)
             {
-                effectiveMinMultiplier = steadyMin;
                 effectiveMaxMultiplier = steadyMax;
+            }
+
+            // If upstream congestion is actively building during steady hold, allow faster downward throttling
+            if (normError < -0.08f || (currentTargetDensity > 0.05f && upstreamDensity > currentTargetDensity * 1.15f))
+            {
+                activeRampFraction = Mathf.Max(activeRampFraction, maxRampRateFractionPerSec);
             }
         }
 
