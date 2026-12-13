@@ -962,8 +962,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ccf3a484255ace48a2dff8a02383d1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  simulationTimePerRun: 180
+  simulationTimePerRun: 600
   runs:
+  - signHeight: 2
+    signTilt: 0
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2
+    signTilt: 0
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2
+    signTilt: 0
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2
+    signTilt: 0
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
   - signHeight: 2
     signTilt: 15
     crowdDensity: 1
@@ -981,6 +1001,286 @@ MonoBehaviour:
     targetDensity: 2
   - signHeight: 2
     signTilt: 15
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 2
+    signTilt: 30
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2
+    signTilt: 30
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2
+    signTilt: 30
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2
+    signTilt: 30
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 2
+    signTilt: 45
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2
+    signTilt: 45
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2
+    signTilt: 45
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2
+    signTilt: 45
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2.5
+    signTilt: 0
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 2.5
+    signTilt: 15
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2.5
+    signTilt: 15
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2.5
+    signTilt: 15
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2.5
+    signTilt: 15
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 2.5
+    signTilt: 30
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2.5
+    signTilt: 30
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2.5
+    signTilt: 30
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2.5
+    signTilt: 30
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 2.5
+    signTilt: 45
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 2.5
+    signTilt: 45
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 2.5
+    signTilt: 45
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 2.5
+    signTilt: 45
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3
+    signTilt: 0
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3
+    signTilt: 0
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3
+    signTilt: 0
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3
+    signTilt: 0
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3
+    signTilt: 15
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3
+    signTilt: 15
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3
+    signTilt: 15
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3
+    signTilt: 15
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3
+    signTilt: 30
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3
+    signTilt: 30
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3
+    signTilt: 30
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3
+    signTilt: 30
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3
+    signTilt: 45
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3
+    signTilt: 45
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3
+    signTilt: 45
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3
+    signTilt: 45
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3.5
+    signTilt: 0
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3.5
+    signTilt: 0
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3.5
+    signTilt: 0
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3.5
+    signTilt: 0
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3.5
+    signTilt: 15
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3.5
+    signTilt: 15
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3.5
+    signTilt: 15
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3.5
+    signTilt: 15
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3.5
+    signTilt: 30
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3.5
+    signTilt: 30
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3.5
+    signTilt: 30
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3.5
+    signTilt: 30
+    crowdDensity: 2.4
+    alpha: 0.52
+    targetDensity: 2.4
+  - signHeight: 3.5
+    signTilt: 45
+    crowdDensity: 1
+    alpha: 0.22
+    targetDensity: 1
+  - signHeight: 3.5
+    signTilt: 45
+    crowdDensity: 1.5
+    alpha: 0.32
+    targetDensity: 1.5
+  - signHeight: 3.5
+    signTilt: 45
+    crowdDensity: 2
+    alpha: 0.43
+    targetDensity: 2
+  - signHeight: 3.5
+    signTilt: 45
     crowdDensity: 2.4
     alpha: 0.52
     targetDensity: 2.4
