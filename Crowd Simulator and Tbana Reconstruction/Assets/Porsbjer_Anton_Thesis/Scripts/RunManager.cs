@@ -63,7 +63,7 @@ public class RunManager : MonoBehaviour
     [Header("Phase Durations (Simulation Seconds)")]
     [Tooltip("Phase 1 duration (s): Holds initial feed-forward spawn rate while agents fill the corridor.")]
     [Min(0f)]
-    public float controllerWarmupSeconds = 40.0f;
+    public float controllerWarmupSeconds = 36.0f;
 
     [Tooltip("Phase 2 duration (s) after warmup: Allows larger, faster adjustments to settle onto the target density before switching to Phase 3 steady hold.")]
     [Min(0f)]

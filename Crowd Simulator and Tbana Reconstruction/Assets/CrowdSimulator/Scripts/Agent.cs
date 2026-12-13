@@ -220,10 +220,23 @@ public class Agent : MonoBehaviour {
 		calculateContinuumVelocity();
 		//-1 since we subtract this agents density at position
 
-		velocity = preferredVelocity + (densityAtAgentPosition - 1 / Mathf.Pow(grid.cellSize, 2)) / SimulationGrid.maxDensity
-		* (continuumVelocity - preferredVelocity);
+		float maxDens = Mathf.Max(0.01f, SimulationGrid.maxDensity);
+		float blend = Mathf.Clamp01((densityAtAgentPosition - 1f / (grid.cellSize * grid.cellSize)) / maxDens);
+		velocity = preferredVelocity + blend * (continuumVelocity - preferredVelocity);
 		velocity.y = 0f;
-		if (velocity != Vector3.zero)
+
+		// Prevent continuum pressure gradients (e.g., behind a spawner wall) from reversing agents away from their goal
+		if (preferredVelocity.sqrMagnitude > 1e-6f)
+		{
+			Vector3 prefDir = preferredVelocity.normalized;
+			float forwardComp = Vector3.Dot(velocity, prefDir);
+			if (forwardComp < 0f)
+			{
+				velocity -= prefDir * forwardComp;
+			}
+		}
+
+		if (velocity.sqrMagnitude > 1e-6f)
 		{
 			tr.forward = velocity.normalized;
 		}
@@ -446,7 +459,6 @@ public class Agent : MonoBehaviour {
 			}
 		}
 
-		DepenetrateFromWalls(ref current, radius, probeHeight, mask);
 		current.y = 0f;
 		return current;
 	}
