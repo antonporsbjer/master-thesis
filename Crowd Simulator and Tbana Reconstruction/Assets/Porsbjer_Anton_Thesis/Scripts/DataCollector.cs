@@ -202,7 +202,7 @@ public class DataCollector : MonoBehaviour
                     dataRecord.global.measuredAverageDensity = densityTracker.AverageDensity;
                     dataRecord.global.measuredPeakDensity = densityTracker.PeakDensity;
                 }
-                else if (SimulationGrid.instance != null && dataRecord.global.crowdDensityAlpha == 0f)
+                if (SimulationGrid.instance != null)
                 {
                     dataRecord.global.crowdDensityAlpha = SimulationGrid.instance.alpha;
                 }
@@ -240,14 +240,14 @@ public class DataCollector : MonoBehaviour
                     if (dataRecord.global.signPositionX == 0f) dataRecord.global.signPositionX = singleSign.transform.position.x;
                     if (dataRecord.global.signPositionZ == 0f) dataRecord.global.signPositionZ = singleSign.transform.position.z;
                     if (dataRecord.global.signOrientation == 0f) dataRecord.global.signOrientation = singleSign.transform.rotation.eulerAngles.y;
-                    if (dataRecord.global.vcaDistance == 0f) dataRecord.global.vcaDistance = singleSign.ViewingDistance;
+                    if (dataRecord.global.vcaDistance == 0f) dataRecord.global.vcaDistance = singleSign.MaxViewingDistance;
                     if (dataRecord.global.vcaAngle == 0f) dataRecord.global.vcaAngle = singleSign.ThetaDegrees;
                     if (dataRecord.global.signComprehensionTime == 0f) dataRecord.global.signComprehensionTime = singleSign.comprehensionTime;
                 }
             }
 
             // Finalize any in-progress VCA exposure if simulation is ending
-            float stopTime = Time.time;
+            float stopTime = SimulationGrid.CurrentSimTime;
             if (dataRecord.agents != null)
             {
                 foreach (var agent in dataRecord.agents)
@@ -309,7 +309,7 @@ public class DataCollector : MonoBehaviour
                                 float sRotY = signVca != null ? signVca.transform.rotation.eulerAngles.y : (dataRecord.global != null ? dataRecord.global.signOrientation : 0f);
                                 float sTilt = signVca != null ? signVca.tiltAngle : (dataRecord.global != null ? dataRecord.global.signTiltAngle : 0f);
                                 float sAngle = signVca != null ? signVca.ThetaDegrees : (dataRecord.global != null ? dataRecord.global.vcaAngle : 90f);
-                                float sDist = signVca != null ? signVca.ViewingDistance : (dataRecord.global != null ? dataRecord.global.vcaDistance : 15f);
+                                float sDist = signVca != null ? signVca.MaxViewingDistance : (dataRecord.global != null ? dataRecord.global.vcaDistance : 15f);
                                 float sComp = signVca != null ? signVca.comprehensionTime : (dataRecord.global != null ? dataRecord.global.signComprehensionTime : 1f);
 
                                 writer.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,

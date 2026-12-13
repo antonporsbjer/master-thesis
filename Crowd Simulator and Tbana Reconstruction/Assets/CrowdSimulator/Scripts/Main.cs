@@ -244,6 +244,8 @@ public class Main : MonoBehaviour {
 			Physics.Simulate(simulationGrid.dt);
 		}
 
+		simulationGrid.AdvanceSimTime(simulationGrid.dt);
+
 		if (experimentHUD == null)
 		{
 			experimentHUD = FindObjectOfType<ExperimentHUD>();

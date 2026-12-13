@@ -133,7 +133,8 @@ public class Vision : MonoBehaviour
             }
         }
 
-        checkTimer += Time.deltaTime;
+        float simDt = SimulationGrid.CurrentSimDt;
+        checkTimer += simDt;
         if (checkTimer >= checkInterval)
         {
             if (checkInterval > 0f) checkTimer -= checkInterval;
@@ -157,7 +158,7 @@ public class Vision : MonoBehaviour
                 {
                     if (signData.canSeeSign)
                     {
-                        signData.continuousExposureTime += Time.deltaTime;
+                        signData.continuousExposureTime += simDt;
                     }
                     else
                     {
@@ -183,7 +184,7 @@ public class Vision : MonoBehaviour
         {
             if (!signData.isInVCA)
             {
-                signData.timeStampEnteredVCA = Time.time;
+                signData.timeStampEnteredVCA = SimulationGrid.CurrentSimTime;
                 signData.isInVCA = true;
                 if (!activeVCAs.Contains(vca))
                     activeVCAs.Add(vca);
@@ -198,7 +199,7 @@ public class Vision : MonoBehaviour
         {
             // Agent exited this VCA
             signData.isInVCA = false;
-            signData.timeInVCA += (Time.time - signData.timeStampEnteredVCA);
+            signData.timeInVCA += (SimulationGrid.CurrentSimTime - signData.timeStampEnteredVCA);
             signData.continuousExposureTime = 0f;
             signData.canSeeSign = false;
             signData.timesInVCA++;
@@ -220,7 +221,7 @@ public class Vision : MonoBehaviour
     {
         if (agentData != null && activeVCAs != null)
         {
-            float exitTime = Time.time;
+            float exitTime = SimulationGrid.CurrentSimTime;
             foreach (var vca in activeVCAs)
             {
                 if (vca != null && agentData.signTracking.TryGetValue(vca, out AgentSignData signData))
@@ -276,7 +277,8 @@ public class Vision : MonoBehaviour
 
         Vector3 diff = origin - vca.transform.position;
         float sqrDist = diff.sqrMagnitude;
-        if (sqrDist > vca.ViewingDistance * vca.ViewingDistance) return false;
+        float maxDist = vca.MaxViewingDistance;
+        if (sqrDist > maxDist * maxDist) return false;
 
         Vector3 dir = diff.normalized;
 
@@ -297,7 +299,7 @@ public class Vision : MonoBehaviour
                 float yFront = Vector3.Dot(vFront, dir);
                 float horizAngle = Mathf.Atan2(Mathf.Abs(xFront), zFront);
                 float vertAngle = Mathf.Atan2(Mathf.Abs(yFront), zFront);
-                if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad)
+                if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad && vca.IsWithinFaceDistance(nFront, diff))
                     return true;
             }
 
@@ -315,7 +317,7 @@ public class Vision : MonoBehaviour
                     float yBack = Vector3.Dot(vBack, dir);
                     float horizAngle = Mathf.Atan2(Mathf.Abs(xBack), zBack);
                     float vertAngle = Mathf.Atan2(Mathf.Abs(yBack), zBack);
-                    if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad)
+                    if (horizAngle <= halfHorizRad && vertAngle <= halfVertRad && vca.IsWithinFaceDistance(nBack, diff))
                         return true;
                 }
             }
@@ -329,14 +331,16 @@ public class Vision : MonoBehaviour
             float minCosTheta = Mathf.Cos(halfThetaRad);
 
             // Front cone (tilts down towards oncoming crowd)
-            float dotFront = Vector3.Dot(vca.GetFrontNormal(), dir);
-            if (dotFront >= minCosTheta) return true;
+            Vector3 nFront = vca.GetFrontNormal();
+            float dotFront = Vector3.Dot(nFront, dir);
+            if (dotFront >= minCosTheta && vca.IsWithinFaceDistance(nFront, diff)) return true;
 
             // Reflected back cone if double-sided (also tilts down towards oncoming crowd)
             if (vca.isDoubleSided)
             {
-                float dotBack = Vector3.Dot(vca.GetBackNormal(), dir);
-                if (dotBack >= minCosTheta) return true;
+                Vector3 nBack = vca.GetBackNormal();
+                float dotBack = Vector3.Dot(nBack, dir);
+                if (dotBack >= minCosTheta && vca.IsWithinFaceDistance(nBack, diff)) return true;
             }
 
             return false;

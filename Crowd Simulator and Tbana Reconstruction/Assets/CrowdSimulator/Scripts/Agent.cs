@@ -148,9 +148,11 @@ public class Agent : MonoBehaviour {
 		}
 		else
 		{
+			Debug.LogWarning($"[Agent] No valid path found for {gameObject.name} at {pos} (start={start}, goal={goal}). Marking agent done.", this);
 			pathIndex = 0;
 			targetPoint = pos;
 			preferredVelocity = Vector3.zero;
+			done = true;
 		}
 
 		agentRenderer = GetComponentInChildren<Renderer>();
@@ -266,6 +268,14 @@ public class Agent : MonoBehaviour {
 	 **/ 
 	internal void calculatePreferredVelocityMap(MapGen.map map)
 	{
+		if (path == null || pathIndex < 0 || pathIndex >= path.Count || map.allNodes == null ||
+			path[pathIndex] < 0 || path[pathIndex] >= map.allNodes.Count)
+		{
+			done = true;
+			preferredVelocity = Vector3.zero;
+			return;
+		}
+
 		bool change = false;
 		previousDirection = preferredVelocity.normalized;
 		Vector3 pos = tr.position;
@@ -282,7 +292,11 @@ public class Agent : MonoBehaviour {
 			}
 			else
 			{
-				targetPoint = map.allNodes[path[pathIndex]].getTargetPoint(pos, gameObject.GetInstanceID());
+				int nextNodeIndex = path[pathIndex];
+				if (nextNodeIndex >= 0 && nextNodeIndex < map.allNodes.Count)
+				{
+					targetPoint = map.allNodes[nextNodeIndex].getTargetPoint(pos, gameObject.GetInstanceID());
+				}
 				Vector3 nextDirection = (targetPoint - pos).normalized;
 				if (Vector3.Angle(previousDirection, nextDirection) > 20.0f && grid.smoothTurns)
 				{
@@ -294,7 +308,11 @@ public class Agent : MonoBehaviour {
 		else if (pathIndex > 0 && grid.walkBack && !canSeeNext(map, 0))
 		{ //Can we see current heading? Are we trapped?
 		  //No. We want to go back
-			preferredVelocity = (map.allNodes[path[pathIndex - 1]].getTargetPoint(pos, gameObject.GetInstanceID()) - pos).normalized;
+			int prevNodeIndex = path[pathIndex - 1];
+			if (prevNodeIndex >= 0 && prevNodeIndex < map.allNodes.Count)
+			{
+				preferredVelocity = (map.allNodes[prevNodeIndex].getTargetPoint(pos, gameObject.GetInstanceID()) - pos).normalized;
+			}
 			change = false;
 		}
 		else

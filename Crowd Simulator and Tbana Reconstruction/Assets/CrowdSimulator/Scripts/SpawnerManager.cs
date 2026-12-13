@@ -277,6 +277,11 @@ public class SpawnerManager : MonoBehaviour
     /// </summary>
     public void ApplyAllConfigurations()
     {
+        ApplyAllConfigurations(true);
+    }
+
+    public void ApplyAllConfigurations(bool logSummary)
+    {
         allSpawners.Clear();
         foreach (var cfg in spawnerConfigs)
         {
@@ -285,7 +290,10 @@ public class SpawnerManager : MonoBehaviour
             cfg.ApplyToSpawner(globalSpawnRate, useGlobalSpawnRate, spawnRateMultiplier);
         }
 
-        Debug.Log($"[SpawnerManager] Applied configurations to {spawnerConfigs.Count} spawners (Active: {ActiveSpawnerCount}, Total Rate: {TotalSpawnRate:F2} agents/s)");
+        if (logSummary)
+        {
+            Debug.Log($"[SpawnerManager] Applied configurations to {spawnerConfigs.Count} spawners (Active: {ActiveSpawnerCount}, Total Rate: {TotalSpawnRate:F2} agents/s)");
+        }
     }
 
     /// <summary>
@@ -423,11 +431,37 @@ public class SpawnerManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Returns the total combined spawn rate of enabled spawners before applying spawnRateMultiplier.
+    /// </summary>
+    public float GetBaseTotalSpawnRate()
+    {
+        float total = 0f;
+        foreach (var cfg in spawnerConfigs)
+        {
+            if (cfg != null && cfg.spawner != null && cfg.isEnabled)
+            {
+                float rate = (useGlobalSpawnRate && !cfg.overrideGlobalRate) ? globalSpawnRate : cfg.spawnRate;
+                total += Mathf.Max(0f, rate);
+            }
+        }
+        return total;
+    }
+
+    /// <summary>
+    /// Sets spawnRateMultiplier directly without overwriting globalSpawnRate, preserving GetBaseTotalSpawnRate().
+    /// </summary>
+    public void SetSpawnRateMultiplier(float multiplier, bool logSummary = true)
+    {
+        spawnRateMultiplier = Mathf.Max(0f, multiplier);
+        ApplyAllConfigurations(logSummary);
+    }
+
+    /// <summary>
     /// Called by RunManager to scale or set the crowd density for a run.
     /// In global mode: sets globalSpawnRate to density.
     /// In independent mode: applies density as the spawnRateMultiplier, preserving per-spawner relative ratios.
     /// </summary>
-    public void ApplyCrowdDensity(float density)
+    public void ApplyCrowdDensity(float density, bool logSummary = true)
     {
         if (useGlobalSpawnRate)
         {
@@ -438,6 +472,6 @@ public class SpawnerManager : MonoBehaviour
         {
             spawnRateMultiplier = density;
         }
-        ApplyAllConfigurations();
+        ApplyAllConfigurations(logSummary);
     }
 }

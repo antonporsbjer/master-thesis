@@ -11,13 +11,51 @@ public class SimulationGrid : MonoBehaviour {
 
 	internal static SimulationGrid instance; //Alive instance of this grid (should only be one)
 
+	internal static float lastKnownSimTime = 0f;
+	internal static bool hasSimClock = false;
+	internal float elapsedSimulationTime = 0f;
+
+	public static float CurrentSimDt =>
+		(instance != null && instance.dt > 0f) ? instance.dt : Time.deltaTime;
+
+	public static float CurrentSimTime =>
+		instance != null ? instance.elapsedSimulationTime : (hasSimClock ? lastKnownSimTime : Time.time);
+
+	internal void ResetSimTime()
+	{
+		elapsedSimulationTime = 0f;
+		lastKnownSimTime = 0f;
+		hasSimClock = true;
+	}
+
+	internal void AdvanceSimTime(float dtStep)
+	{
+		if (dtStep > 0f)
+		{
+			elapsedSimulationTime += dtStep;
+		}
+		lastKnownSimTime = elapsedSimulationTime;
+		hasSimClock = true;
+	}
+
 	internal static float maxDensity; 
 	internal float currentAlpha = 1f;
+	public bool useDiameterForMaxDensity = false;
+
+	public static float GetMaxPackingDensity(float avoidanceRadius, bool useDiameter = false)
+	{
+		float d = useDiameter ? (avoidanceRadius * 2f) : avoidanceRadius;
+		if (d <= 0.001f) d = 1f;
+		return 2f / (Mathf.Sqrt(3f) * d * d);
+	}
+
+	public float MaxPackingDensityAtUnitAlpha => GetMaxPackingDensity(agentAvoidanceRadius, useDiameterForMaxDensity);
+
 	public float alpha {
 		get { return currentAlpha; }
 		set {
 			currentAlpha = value;
-			maxDensity = 2f * value / (Mathf.Sqrt(3f) * Mathf.Pow(agentAvoidanceRadius, 2));
+			maxDensity = value * GetMaxPackingDensity(agentAvoidanceRadius, useDiameterForMaxDensity);
 		}
 	} 
 	internal float cellSize;
@@ -73,11 +111,13 @@ public class SimulationGrid : MonoBehaviour {
 
 
 	public void initGrid(Vector2 xMinMax, Vector2 zMinMax, float alpha, float agentAvoidanceRadius) {
+		ResetSimTime();
 		
         nCellsX = Mathf.CeilToInt((xMinMax.y - xMinMax.x) / cellSize);
         nCellsZ = Mathf.CeilToInt((zMinMax.y - zMinMax.x) / cellSize);
         int totalCells = nCellsX * nCellsZ;
-		maxDensity = 2f*alpha/(Mathf.Sqrt(3f)*Mathf.Pow(agentAvoidanceRadius, 2));
+		this.agentAvoidanceRadius = agentAvoidanceRadius;
+		this.alpha = alpha;
 	
 		float cellScale = showSplattedDensity ? cellSize : 0f;
 

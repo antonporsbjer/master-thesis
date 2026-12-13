@@ -310,10 +310,15 @@ public class NewSpawner : MonoBehaviour {
 		float timeBetweenSpawn = usePoisson ? CalculateTimeBetweenSpawns() : (currentRate > 0f ? 1f / currentRate : 1f);
 		
 		float waitTimer = timeBetweenSpawn;
+		float trackedRate = currentRate;
 		while (waitTimer > 0f) {
 			if (!enabled || spawnRate <= 0f) {
 				yield return null;
 				continue;
+			}
+			if (!Mathf.Approximately(spawnRate, trackedRate) && trackedRate > 0f) {
+				waitTimer *= trackedRate / spawnRate;
+				trackedRate = spawnRate;
 			}
 			waitTimer -= SimulationGrid.instance != null ? SimulationGrid.instance.dt : Time.deltaTime;
 			yield return null;
@@ -321,8 +326,7 @@ public class NewSpawner : MonoBehaviour {
 		
 		if (agentList != null && mainScript != null && agentList.Count < mainScript.maxNumberOfAgents && enabled && spawnRate > 0f) 
 		{
-			Vector3 startPos = new Vector3(Random.Range(-1.0f, 1.0f), 0f, Random.Range(-1.0f, 1.0f)); 
-			startPos = spawnerNode.TransformPoint(startPos);
+			Vector3 startPos = PickSeparatedSpawnPosition(spawnerNode);
 
 			float randomRange = Random.Range(0.0f, 1.0f);
 			if (!useGroupedAgents || randomRange < individualAgents) {
@@ -470,6 +474,57 @@ public class NewSpawner : MonoBehaviour {
 				sa.transform.parent = agentEditorContainer.transform;
 		}
 		return gr;
+	}
+
+	Vector3 PickSeparatedSpawnPosition(Transform spawnerNode)
+	{
+		const int candidateCount = 6;
+		float desiredSep = agentAvoidanceRadius > 0f ? agentAvoidanceRadius * 2f : 1.0f;
+		float desiredSepSq = desiredSep * desiredSep;
+
+		Vector3 bestPos = spawnerNode.TransformPoint(new Vector3(Random.Range(-1.0f, 1.0f), 0f, Random.Range(-1.0f, 1.0f)));
+		if (agentList == null || agentList.Count == 0)
+		{
+			return bestPos;
+		}
+
+		float bestMinDistSq = -1f;
+		int checkStart = Mathf.Max(0, agentList.Count - 120);
+
+		for (int c = 0; c < candidateCount; c++)
+		{
+			Vector3 candidate = c == 0
+				? bestPos
+				: spawnerNode.TransformPoint(new Vector3(Random.Range(-1.0f, 1.0f), 0f, Random.Range(-1.0f, 1.0f)));
+
+			float minDistSq = float.MaxValue;
+			for (int i = agentList.Count - 1; i >= checkStart; i--)
+			{
+				Agent a = agentList[i];
+				if (a == null) continue;
+				Vector3 ap = a.tr != null ? a.tr.position : a.transform.position;
+				float dx = ap.x - candidate.x;
+				if (dx > desiredSep || dx < -desiredSep) continue;
+				float dz = ap.z - candidate.z;
+				float dSq = dx * dx + dz * dz;
+				if (dSq < minDistSq)
+				{
+					minDistSq = dSq;
+				}
+			}
+
+			if (minDistSq >= desiredSepSq)
+			{
+				return candidate;
+			}
+			if (minDistSq > bestMinDistSq)
+			{
+				bestMinDistSq = minDistSq;
+				bestPos = candidate;
+			}
+		}
+
+		return bestPos;
 	}
 
 	float CalculateTimeBetweenSpawns()

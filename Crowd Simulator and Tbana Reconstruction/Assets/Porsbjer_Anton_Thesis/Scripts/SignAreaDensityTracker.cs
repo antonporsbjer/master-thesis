@@ -25,6 +25,9 @@ public class SignAreaDensityTracker : MonoBehaviour
     [Tooltip("Box size (X = width, Z = depth) if using BoxArea mode.")]
     public Vector2 boxDimensions = new Vector2(10f, 15f);
 
+    [Tooltip("If enabled in BoxArea mode, uses this GameObject's position and horizontal forward instead of targetSign (useful when sign is tilted or offset from corridor center).")]
+    public bool useTrackerTransformForBox = false;
+
     [Header("Sampling Settings")]
     [Tooltip("Sampling interval in seconds (e.g., 0.1s = 10 Hz). Set 0 to sample every frame.")]
     public float sampleInterval = 0.1f;
@@ -93,8 +96,18 @@ public class SignAreaDensityTracker : MonoBehaviour
             case MeasurementMode.SignVCA:
                 if (targetSign != null)
                 {
-                    // Sector area = (Theta / 360) * pi * R^2
-                    float singleArea = (targetSign.ThetaDegrees / 360f) * Mathf.PI * Mathf.Pow(targetSign.ViewingDistance, 2);
+                    float singleArea;
+                    if (targetSign.useIsoDistance)
+                    {
+                        float d0 = targetSign.MaxViewingDistance;
+                        float halfRad = Mathf.Min(targetSign.ThetaDegrees * 0.5f, 90f) * Mathf.Deg2Rad;
+                        singleArea = 0.25f * d0 * d0 * (2f * halfRad + Mathf.Sin(2f * halfRad));
+                    }
+                    else
+                    {
+                        // Sector area = (Theta / 360) * pi * R^2
+                        singleArea = (targetSign.ThetaDegrees / 360f) * Mathf.PI * Mathf.Pow(targetSign.ViewingDistance, 2);
+                    }
                     measuredAreaM2 = targetSign.isDoubleSided ? singleArea * 2f : singleArea;
                 }
                 else
@@ -145,7 +158,7 @@ public class SignAreaDensityTracker : MonoBehaviour
             if (targetSign == null) return;
         }
 
-        sampleTimer += Time.deltaTime;
+        sampleTimer += SimulationGrid.CurrentSimDt;
         if (sampleInterval <= 0f || sampleTimer >= sampleInterval)
         {
             float dt = sampleTimer;
@@ -201,17 +214,27 @@ public class SignAreaDensityTracker : MonoBehaviour
             {
                 case MeasurementMode.SignVCA:
                     float dist = toAgent.magnitude;
-                    if (dist <= targetSign.ViewingDistance)
+                    float halfTheta = targetSign.ThetaDegrees * 0.5f;
+                    float angleFront = Vector3.Angle(signForward, toAgent);
+                    if (angleFront <= halfTheta)
                     {
-                        float angleFront = Vector3.Angle(signForward, toAgent);
-                        if (angleFront <= targetSign.ThetaDegrees * 0.5f)
+                        float maxDist = targetSign.useIsoDistance
+                            ? (angleFront < 90f ? targetSign.MaxViewingDistance * Mathf.Cos(angleFront * Mathf.Deg2Rad) : 0f)
+                            : targetSign.ViewingDistance;
+                        if (dist <= maxDist)
                         {
                             count++;
                         }
-                        else if (targetSign.isDoubleSided)
+                    }
+                    else if (targetSign.isDoubleSided)
+                    {
+                        float angleBack = Vector3.Angle(-signForward, toAgent);
+                        if (angleBack <= halfTheta)
                         {
-                            float angleBack = Vector3.Angle(-signForward, toAgent);
-                            if (angleBack <= targetSign.ThetaDegrees * 0.5f)
+                            float maxDist = targetSign.useIsoDistance
+                                ? (angleBack < 90f ? targetSign.MaxViewingDistance * Mathf.Cos(angleBack * Mathf.Deg2Rad) : 0f)
+                                : targetSign.ViewingDistance;
+                            if (dist <= maxDist)
                             {
                                 count++;
                             }
@@ -227,9 +250,13 @@ public class SignAreaDensityTracker : MonoBehaviour
                     break;
 
                 case MeasurementMode.BoxArea:
-                    Vector3 localPos = targetSign.transform.InverseTransformPoint(agentPos);
-                    if (localPos.z >= 0f && localPos.z <= boxDimensions.y &&
-                        Mathf.Abs(localPos.x) <= boxDimensions.x * 0.5f)
+                    GetBoxOriginAndAxes(out Vector3 boxOrigin, out Vector3 boxFwd, out Vector3 boxRight);
+                    Vector3 offset = agentPos - boxOrigin;
+                    offset.y = 0f;
+                    float forwardDist = Vector3.Dot(offset, boxFwd);
+                    float lateralDist = Vector3.Dot(offset, boxRight);
+                    if (forwardDist >= 0f && forwardDist <= boxDimensions.y &&
+                        Mathf.Abs(lateralDist) <= boxDimensions.x * 0.5f)
                     {
                         count++;
                     }
@@ -240,15 +267,87 @@ public class SignAreaDensityTracker : MonoBehaviour
         return count;
     }
 
+    public float MeasureBoxUpstreamDensity(float extraForwardMeters)
+    {
+        if (extraForwardMeters <= 0f) return 0f;
+        return MeasureBoxSliceDensity(boxDimensions.y, boxDimensions.y + extraForwardMeters);
+    }
+
+    public float MeasureExtendedBoxDensity(float extraForwardMeters)
+    {
+        if (mode != MeasurementMode.BoxArea || extraForwardMeters <= 0f)
+        {
+            return currentDensity;
+        }
+        return MeasureBoxSliceDensity(0f, boxDimensions.y + extraForwardMeters);
+    }
+
+    private float MeasureBoxSliceDensity(float minFwd, float maxFwd)
+    {
+        float length = maxFwd - minFwd;
+        if (mode != MeasurementMode.BoxArea || length <= 0.001f || boxDimensions.x <= 0.001f)
+        {
+            return 0f;
+        }
+
+        if (mainScript == null)
+        {
+            mainScript = Main.instance != null ? Main.instance : FindObjectOfType<Main>();
+        }
+        if (mainScript == null || mainScript.agentList == null || mainScript.agentList.Count == 0)
+        {
+            return 0f;
+        }
+
+        GetBoxOriginAndAxes(out Vector3 boxOrigin, out Vector3 boxFwd, out Vector3 boxRight);
+        float halfWidth = boxDimensions.x * 0.5f;
+
+        int count = 0;
+        List<Agent> agents = mainScript.agentList;
+        for (int i = 0; i < agents.Count; i++)
+        {
+            Agent agent = agents[i];
+            if (agent == null) continue;
+            Vector3 offset = agent.transform.position - boxOrigin;
+            offset.y = 0f;
+            float forwardDist = Vector3.Dot(offset, boxFwd);
+            if (forwardDist >= minFwd && forwardDist <= maxFwd &&
+                Mathf.Abs(Vector3.Dot(offset, boxRight)) <= halfWidth)
+            {
+                count++;
+            }
+        }
+
+        return count / (boxDimensions.x * length);
+    }
+
+    private void GetBoxOriginAndAxes(out Vector3 origin, out Vector3 fwd, out Vector3 right)
+    {
+        Transform refTr = (useTrackerTransformForBox || targetSign == null) ? transform : targetSign.transform;
+        origin = refTr.position;
+        fwd = refTr.forward;
+        fwd.y = 0f;
+        if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
+        fwd.Normalize();
+        right = Vector3.Cross(Vector3.up, fwd).normalized;
+    }
+
     private void OnDrawGizmos()
     {
         if (targetSign == null)
         {
             LocateTargetSign();
-            if (targetSign == null) return;
+            if (targetSign == null && !(mode == MeasurementMode.BoxArea && useTrackerTransformForBox)) return;
         }
 
-        Vector3 pos = targetSign.transform.position;
+        if (!Application.isPlaying)
+        {
+            CalculateArea();
+        }
+
+        Vector3 pos = (mode == MeasurementMode.BoxArea && useTrackerTransformForBox)
+            ? transform.position
+            : targetSign.transform.position;
         pos.y = 0.05f; // Project onto floor
 
         Gizmos.color = new Color(1f, 0.55f, 0f, 0.6f);
@@ -260,21 +359,27 @@ public class SignAreaDensityTracker : MonoBehaviour
                 break;
 
             case MeasurementMode.BoxArea:
+                GetBoxOriginAndAxes(out Vector3 boxOrigin, out Vector3 boxFwd, out _);
+                boxOrigin.y = 0.05f;
                 Matrix4x4 oldMat = Gizmos.matrix;
-                Gizmos.matrix = Matrix4x4.TRS(pos + targetSign.transform.forward * (boxDimensions.y * 0.5f), targetSign.transform.rotation, Vector3.one);
+                Gizmos.matrix = Matrix4x4.TRS(boxOrigin + boxFwd * (boxDimensions.y * 0.5f), Quaternion.LookRotation(boxFwd, Vector3.up), Vector3.one);
                 Gizmos.DrawWireCube(Vector3.zero, new Vector3(boxDimensions.x, 0.1f, boxDimensions.y));
                 Gizmos.matrix = oldMat;
                 break;
 
             case MeasurementMode.SignVCA:
-                float r = targetSign.ViewingDistance;
+                float r = targetSign.MaxViewingDistance;
                 float halfAngle = targetSign.ThetaDegrees * 0.5f;
                 Vector3 fwd = targetSign.transform.forward;
                 fwd.y = 0;
                 fwd.Normalize();
 
-                Vector3 leftDir = Quaternion.Euler(0, -halfAngle, 0) * fwd * r;
-                Vector3 rightDir = Quaternion.Euler(0, halfAngle, 0) * fwd * r;
+                float edgeRadius = targetSign.useIsoDistance
+                    ? r * Mathf.Max(0f, Mathf.Cos(halfAngle * Mathf.Deg2Rad))
+                    : r;
+
+                Vector3 leftDir = Quaternion.Euler(0, -halfAngle, 0) * fwd * edgeRadius;
+                Vector3 rightDir = Quaternion.Euler(0, halfAngle, 0) * fwd * edgeRadius;
 
                 Gizmos.DrawLine(pos, pos + leftDir);
                 Gizmos.DrawLine(pos, pos + rightDir);
@@ -284,7 +389,10 @@ public class SignAreaDensityTracker : MonoBehaviour
                 for (int i = 1; i <= arcSegments; i++)
                 {
                     float currentAngle = -halfAngle + (targetSign.ThetaDegrees * i / arcSegments);
-                    Vector3 nextDir = Quaternion.Euler(0, currentAngle, 0) * fwd * r;
+                    float currentRadius = targetSign.useIsoDistance
+                        ? r * Mathf.Max(0f, Mathf.Cos(currentAngle * Mathf.Deg2Rad))
+                        : r;
+                    Vector3 nextDir = Quaternion.Euler(0, currentAngle, 0) * fwd * currentRadius;
                     Vector3 nextPoint = pos + nextDir;
                     Gizmos.DrawLine(prevPoint, nextPoint);
                     prevPoint = nextPoint;
@@ -294,7 +402,8 @@ public class SignAreaDensityTracker : MonoBehaviour
 
 #if UNITY_EDITOR
         UnityEditor.Handles.color = Color.yellow;
-        string info = $"[Sign Density: {targetSign.signName}]\n" +
+        string signLabel = targetSign != null ? targetSign.signName : gameObject.name;
+        string info = $"[Sign Density: {signLabel}]\n" +
                       $"Active Agents: {currentAgentCount}\n" +
                       $"Instant Density: {currentDensity:F2} ped/m²\n" +
                       $"Run Average: {averageDensity:F2} ped/m²\n" +
