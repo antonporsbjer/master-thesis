@@ -252,7 +252,23 @@ public class SignAreaDensityTracker : MonoBehaviour
 
     public float MeasureBoxUpstreamDensity(float extraForwardMeters)
     {
-        if (mode != MeasurementMode.BoxArea || extraForwardMeters <= 0f || boxDimensions.x <= 0.001f)
+        if (extraForwardMeters <= 0f) return 0f;
+        return MeasureBoxSliceDensity(boxDimensions.y, boxDimensions.y + extraForwardMeters);
+    }
+
+    public float MeasureExtendedBoxDensity(float extraForwardMeters)
+    {
+        if (mode != MeasurementMode.BoxArea || extraForwardMeters <= 0f)
+        {
+            return currentDensity;
+        }
+        return MeasureBoxSliceDensity(0f, boxDimensions.y + extraForwardMeters);
+    }
+
+    private float MeasureBoxSliceDensity(float minFwd, float maxFwd)
+    {
+        float length = maxFwd - minFwd;
+        if (mode != MeasurementMode.BoxArea || length <= 0.001f || boxDimensions.x <= 0.001f)
         {
             return 0f;
         }
@@ -268,8 +284,6 @@ public class SignAreaDensityTracker : MonoBehaviour
 
         GetBoxOriginAndAxes(out Vector3 boxOrigin, out Vector3 boxFwd, out Vector3 boxRight);
         float halfWidth = boxDimensions.x * 0.5f;
-        float minFwd = boxDimensions.y;
-        float maxFwd = boxDimensions.y + extraForwardMeters;
 
         int count = 0;
         List<Agent> agents = mainScript.agentList;
@@ -280,14 +294,14 @@ public class SignAreaDensityTracker : MonoBehaviour
             Vector3 offset = agent.transform.position - boxOrigin;
             offset.y = 0f;
             float forwardDist = Vector3.Dot(offset, boxFwd);
-            if (forwardDist > minFwd && forwardDist <= maxFwd &&
+            if (forwardDist >= minFwd && forwardDist <= maxFwd &&
                 Mathf.Abs(Vector3.Dot(offset, boxRight)) <= halfWidth)
             {
                 count++;
             }
         }
 
-        return count / (boxDimensions.x * extraForwardMeters);
+        return count / (boxDimensions.x * length);
     }
 
     private void GetBoxOriginAndAxes(out Vector3 origin, out Vector3 fwd, out Vector3 right)

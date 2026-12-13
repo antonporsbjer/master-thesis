@@ -58,49 +58,77 @@ public class RunManager : MonoBehaviour
 
     [Tooltip("Expected mean walking speed in m/s used for initial feed-forward spawn rate estimation.")]
     [Min(0.1f)]
-    public float estimatedWalkingSpeed = 1.5f;
+    public float estimatedWalkingSpeed = 0.95f;
 
-    [Tooltip("Minimum simulation time (seconds) before closed-loop upward/integral control starts, allowing spawned agents to fill the measurement zone.")]
+    [Header("Phase Durations (Simulation Seconds)")]
+    [Tooltip("Phase 1 duration (s): Holds initial feed-forward spawn rate while agents fill the corridor.")]
     [Min(0f)]
-    public float controllerWarmupSeconds = 10.0f;
+    public float controllerWarmupSeconds = 36.0f;
+
+    [Tooltip("Phase 2 duration (s) after warmup: Allows larger, faster adjustments to settle onto the target density before switching to Phase 3 steady hold.")]
+    [Min(0f)]
+    public float coarseAdjustmentDurationSeconds = 30.0f;
 
     [Tooltip("How often (in simulation seconds) the closed-loop controller updates spawn rates.")]
     [Min(0.05f)]
-    public float controlInterval = 0.5f;
+    public float controlInterval = 1.0f;
 
     [Tooltip("Exponential moving average smoothing factor for measured density (lower = smoother).")]
     [Range(0.05f, 1f)]
-    public float densitySmoothing = 0.2f;
+    public float densitySmoothing = 0.1f;
 
-    [Tooltip("Proportional gain applied to normalized density error.")]
+    [Header("Phase 2: Coarse Adjustment")]
+    [Tooltip("Proportional gain during Phase 2 coarse settling.")]
     [Min(0f)]
-    public float proportionalGain = 0.6f;
+    public float proportionalGain = 0.45f;
 
-    [Tooltip("Integral gain applied to normalized density error.")]
+    [Tooltip("Integral gain during Phase 2 coarse settling.")]
     [Min(0f)]
-    public float integralGain = 0.08f;
+    public float integralGain = 0.05f;
 
-    [Tooltip("Normalized error deadband around target density to prevent jitter.")]
+    [Tooltip("Normalized error deadband during Phase 2 coarse settling.")]
     [Range(0f, 0.2f)]
     public float errorDeadband = 0.03f;
 
-    [Tooltip("Maximum spawn rate change per second as a fraction of the feed-forward base multiplier (smooths ramping up and down).")]
+    [Tooltip("Maximum spawn rate change per second (fraction of base multiplier) during Phase 2.")]
     [Min(0.01f)]
-    public float maxRampRateFractionPerSec = 0.35f;
+    public float maxRampRateFractionPerSec = 0.20f;
 
     [Tooltip("Minimum floor as a fraction of the feed-forward base multiplier (prevents spawning from stopping completely and creating gaps).")]
     [Range(0f, 1f)]
-    public float minSpawnFractionOfBase = 0.25f;
+    public float minSpawnFractionOfBase = 0.60f;
 
     [Tooltip("Maximum multiplier cap as a fraction of the feed-forward base multiplier (prevents runaway spawning when downstream is capped).")]
     [Min(1f)]
-    public float maxMultiplierFractionOfBase = 1.6f;
+    public float maxMultiplierFractionOfBase = 1.45f;
 
-    [Tooltip("Upstream congestion ratio (upstreamDensity / targetDensity) above which upstream jam backpressure throttles spawning.")]
+    [Header("Phase 3: Steady-State Hold")]
+    [Tooltip("Reduced proportional gain during Phase 3 steady-state hold (after warmup + coarse duration).")]
+    [Min(0f)]
+    public float steadyProportionalGain = 0.12f;
+
+    [Tooltip("Reduced integral gain during Phase 3 steady-state hold.")]
+    [Min(0f)]
+    public float steadyIntegralGain = 0.008f;
+
+    [Tooltip("Wider normalized error deadband during Phase 3 steady-state hold to ignore Poisson noise.")]
+    [Range(0f, 0.2f)]
+    public float steadyErrorDeadband = 0.06f;
+
+    [Tooltip("Maximum spawn rate change per second (fraction of base multiplier) during Phase 3 steady-state hold.")]
+    [Min(0.005f)]
+    public float steadyMaxRampRateFractionPerSec = 0.03f;
+
+    [Tooltip("Allowed +/- fractional adjustment around the multiplier settled at the end of Phase 2 during Phase 3.")]
+    [Range(0f, 0.5f)]
+    public float steadyAllowedBandFraction = 0.15f;
+
+    [Header("Warmup Safety & Bounds")]
+    [Tooltip("Safety ratio (smoothedControlDensity / targetDensity) above which warmup yields early to prevent jam growth.")]
     [Min(1f)]
-    public float upstreamBackpressureRatio = 1.15f;
+    public float upstreamBackpressureRatio = 1.25f;
 
-    [Tooltip("Corridor length (m) upstream of the measurement box monitored for spawner congestion.")]
+    [Tooltip("Corridor length (m) upstream of the measurement box included in smooth full-corridor control feedback.")]
     [Min(0f)]
     public float upstreamBufferMeters = 17f;
 
@@ -113,6 +141,7 @@ public class RunManager : MonoBehaviour
     public float maxSpawnMultiplier = 12.0f;
 
     [Header("Live Controller Status (Read-Only)")]
+    [SerializeField] private string activeControlPhase = "Warmup";
     [SerializeField] private float currentTargetDensity = 0f;
     [SerializeField] private float currentAppliedAlpha = 1f;
     [SerializeField] private float smoothedMeasuredDensity = 0f;
@@ -132,8 +161,11 @@ public class RunManager : MonoBehaviour
     private readonly Dictionary<NewSpawner, float> fallbackBaseSpawnRates = new Dictionary<NewSpawner, float>();
     private float baseSpawnMultiplier = 1f;
     private float controlTimer = 0f;
-    private float integralNormError = 0f;
+    private float integralContribution = 0f;
+    private float smoothedControlDensity = 0f;
     private bool hasDensitySample = false;
+    private bool hasLockedSteadyBaseline = false;
+    private float steadyBaselineMultiplier = 1f;
 
     public int CurrentRunNumber => currentRun + 1;
     public int TotalRunsCount => runs != null ? runs.Count : 0;
@@ -173,11 +205,12 @@ public class RunManager : MonoBehaviour
                     simulationTimePerRun);
             }
 
-            return string.Format("Run: {0}/{1}\nAlpha: {2:F2} | Mult: {3:F2}x\nDensity: {4:F2}/{5:F2} ped/m²\nTarget Sim Time: {6:F0}s\n",
+            return string.Format("Run: {0}/{1}\nAlpha: {2:F2} | Mult: {3:F2}x ({4})\nDensity: {5:F2}/{6:F2} ped/m²\nTarget Sim Time: {7:F0}s\n",
                 CurrentRunNumber,
                 TotalRunsCount,
                 currentAppliedAlpha,
                 currentSpawnMultiplier,
+                activeControlPhase,
                 smoothedMeasuredDensity,
                 currentTargetDensity,
                 simulationTimePerRun);
@@ -310,9 +343,14 @@ public class RunManager : MonoBehaviour
         activeSpawnerManager = FindObjectOfType<SpawnerManager>();
         fallbackBaseSpawnRates.Clear();
         controlTimer = 0f;
-        integralNormError = 0f;
+        integralContribution = 0f;
         smoothedMeasuredDensity = 0f;
+        smoothedControlDensity = 0f;
         hasDensitySample = false;
+        hasLockedSteadyBaseline = false;
+        activeControlPhase = controllerWarmupSeconds > 0f
+            ? "Warmup"
+            : (coarseAdjustmentDurationSeconds > 0f ? "Coarse" : "Steady");
 
         // Compute packing density and alpha / target density
         float avoidanceRadius = SimulationGrid.instance != null
@@ -413,6 +451,8 @@ public class RunManager : MonoBehaviour
             }
         }
 
+        steadyBaselineMultiplier = currentSpawnMultiplier;
+
         // Sync DataCollector global records
         if (dataCollector != null && dataCollector.dataRecord != null && dataCollector.dataRecord.global != null)
         {
@@ -439,32 +479,55 @@ public class RunManager : MonoBehaviour
         controlTimer = 0f;
 
         float rawDensity = densityTracker.CurrentDensity;
-        float upstreamDensity = densityTracker.MeasureBoxUpstreamDensity(upstreamBufferMeters);
-        bool upstreamCongested = currentTargetDensity > 0.05f && upstreamDensity > currentTargetDensity * upstreamBackpressureRatio;
+        float controlRawDensity = densityTracker.MeasureExtendedBoxDensity(upstreamBufferMeters);
 
         if (!hasDensitySample)
         {
             smoothedMeasuredDensity = rawDensity;
+            smoothedControlDensity = controlRawDensity;
             hasDensitySample = true;
         }
         else
         {
             smoothedMeasuredDensity = Mathf.Lerp(smoothedMeasuredDensity, rawDensity, densitySmoothing);
+            smoothedControlDensity = Mathf.Lerp(smoothedControlDensity, controlRawDensity, densitySmoothing);
         }
 
-        // During startup transit, wait for the corridor to fill before boosting upward, unless upstream is already jamming
-        if (simTimeElapsed < controllerWarmupSeconds && smoothedMeasuredDensity <= currentTargetDensity && !upstreamCongested)
+        float phase2EndTime = controllerWarmupSeconds + Mathf.Max(0f, coarseAdjustmentDurationSeconds);
+        bool inWarmup = simTimeElapsed < controllerWarmupSeconds;
+        bool inSteadyHold = !inWarmup && simTimeElapsed >= phase2EndTime;
+
+        if (inWarmup)
         {
-            return;
+            activeControlPhase = "Warmup";
+            bool overfilledDuringWarmup = currentTargetDensity > 0.05f && smoothedControlDensity > currentTargetDensity * upstreamBackpressureRatio;
+            if (smoothedMeasuredDensity <= currentTargetDensity && !overfilledDuringWarmup)
+            {
+                return;
+            }
+        }
+        else if (inSteadyHold)
+        {
+            activeControlPhase = "Steady";
+            if (!hasLockedSteadyBaseline)
+            {
+                steadyBaselineMultiplier = currentSpawnMultiplier;
+                hasLockedSteadyBaseline = true;
+            }
+        }
+        else
+        {
+            activeControlPhase = "Coarse";
         }
 
-        float feedbackDensity = upstreamCongested
-            ? Mathf.Max(smoothedMeasuredDensity, upstreamDensity)
-            : smoothedMeasuredDensity;
+        float activeKp = inSteadyHold ? steadyProportionalGain : proportionalGain;
+        float activeKi = inSteadyHold ? steadyIntegralGain : integralGain;
+        float activeDeadband = inSteadyHold ? steadyErrorDeadband : errorDeadband;
+        float activeRampFraction = inSteadyHold ? steadyMaxRampRateFractionPerSec : maxRampRateFractionPerSec;
 
         float denom = Mathf.Max(currentTargetDensity, 0.05f);
-        float normError = (currentTargetDensity - feedbackDensity) / denom;
-        if (Mathf.Abs(normError) < errorDeadband)
+        float normError = (currentTargetDensity - smoothedControlDensity) / denom;
+        if (Mathf.Abs(normError) < activeDeadband)
         {
             normError = 0f;
         }
@@ -473,23 +536,35 @@ public class RunManager : MonoBehaviour
         float effectiveMinMultiplier = Mathf.Clamp(Mathf.Max(minSpawnMultiplier, refMultiplier * minSpawnFractionOfBase), 0f, maxSpawnMultiplier);
         float effectiveMaxMultiplier = Mathf.Clamp(Mathf.Min(maxSpawnMultiplier, refMultiplier * maxMultiplierFractionOfBase), effectiveMinMultiplier, maxSpawnMultiplier);
 
-        float candidateIntegral = simTimeElapsed >= controllerWarmupSeconds
-            ? integralNormError + normError * stepDt
-            : integralNormError;
-        float unclampedTarget = refMultiplier * (1f + proportionalGain * normError + integralGain * candidateIntegral);
+        if (inSteadyHold)
+        {
+            float steadyMin = Mathf.Max(effectiveMinMultiplier, steadyBaselineMultiplier * (1f - steadyAllowedBandFraction));
+            float steadyMax = Mathf.Min(effectiveMaxMultiplier, steadyBaselineMultiplier * (1f + steadyAllowedBandFraction));
+            if (steadyMax >= steadyMin)
+            {
+                effectiveMinMultiplier = steadyMin;
+                effectiveMaxMultiplier = steadyMax;
+            }
+        }
+
+        // Accumulate scaled integral increments incrementally for bumpless transitions when Ki changes between phases
+        float candidateIntegral = !inWarmup
+            ? integralContribution + activeKi * normError * stepDt
+            : integralContribution;
+        float unclampedTarget = refMultiplier * (1f + activeKp * normError + candidateIntegral);
         float clampedTarget = Mathf.Clamp(unclampedTarget, effectiveMinMultiplier, effectiveMaxMultiplier);
 
-        // Slew-rate limit so spawn rate ramps smoothly up and down without sudden stops or spikes
-        float maxStep = refMultiplier * maxRampRateFractionPerSec * stepDt;
+        // Slew-rate limit so spawn rate ramps smoothly without sudden drops or gaps
+        float maxStep = refMultiplier * activeRampFraction * stepDt;
         float nextMultiplier = Mathf.MoveTowards(currentSpawnMultiplier, clampedTarget, maxStep);
         nextMultiplier = Mathf.Clamp(nextMultiplier, effectiveMinMultiplier, effectiveMaxMultiplier);
 
         // Anti-windup: only commit integral update if not saturated or if error is pulling away from saturation
         bool saturatedHigh = (clampedTarget >= effectiveMaxMultiplier || nextMultiplier >= effectiveMaxMultiplier) && normError > 0f;
         bool saturatedLow = (clampedTarget <= effectiveMinMultiplier || nextMultiplier <= effectiveMinMultiplier) && normError < 0f;
-        if (simTimeElapsed >= controllerWarmupSeconds && !saturatedHigh && !saturatedLow)
+        if (!inWarmup && !saturatedHigh && !saturatedLow)
         {
-            integralNormError = candidateIntegral;
+            integralContribution = candidateIntegral;
         }
 
         currentSpawnMultiplier = nextMultiplier;
