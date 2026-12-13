@@ -136,7 +136,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4000011914076574, guid: 431ca676e53a5da4ea94cd30188ba2a9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 35
+      value: 38.5
       objectReference: {fileID: 0}
     - target: {fileID: 4000011914076574, guid: 431ca676e53a5da4ea94cd30188ba2a9, type: 3}
       propertyPath: m_LocalPosition.y
@@ -381,7 +381,7 @@ GameObject:
   - component: {fileID: 143576452}
   - component: {fileID: 143576451}
   - component: {fileID: 143576450}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Coridore (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -981,7 +981,7 @@ MonoBehaviour:
   useRingDiameterForPackingDensity: 0
   estimatedCorridorWidth: 4
   estimatedWalkingSpeed: 0.95
-  controllerWarmupSeconds: 36
+  controllerWarmupSeconds: 40
   coarseAdjustmentDurationSeconds: 30
   controlInterval: 1
   densitySmoothing: 0.1
@@ -1228,7 +1228,7 @@ GameObject:
   - component: {fileID: 1837325502}
   - component: {fileID: 1837325501}
   - component: {fileID: 1837325500}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Coridore (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1505,7 +1505,7 @@ GameObject:
   - component: {fileID: 1960000004}
   - component: {fileID: 1960000003}
   - component: {fileID: 1960000002}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Coridore (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -33,7 +33,10 @@ public class Agent : MonoBehaviour {
 	private float cachedCellSizeSquared;
 
 	private static int agentLayerMask = -1;
+	private static int wallLayerMask = -1;
+	private static readonly Collider[] wallOverlapBuffer = new Collider[8];
 	internal float colliderRadius;
+	private CapsuleCollider capsuleCollider;
 	internal Renderer agentRenderer;
 	private Main mainScript;
 	internal int goal;
@@ -80,6 +83,7 @@ public class Agent : MonoBehaviour {
 		}
 
 		CapsuleCollider col = GetComponent<CapsuleCollider>();
+		capsuleCollider = col;
 		if (col == null)
 		{
 			Debug.LogError("No CapsuleCollider found!");
@@ -383,11 +387,91 @@ public class Agent : MonoBehaviour {
 
 		Vector3 newPosition = prevPos + velocity * grid.dt;
 		newPosition.y = 0.0f;   // Lock Y position
-		tr.position = newPosition;
+		tr.position = ResolveWallMovement(prevPos, newPosition);
 
 		collisionAvoidanceVelocity = Vector3.zero;
 
 		Animate(prevPos);
+	}
+
+	private static int GetWallLayerMask()
+	{
+		if (wallLayerMask == -1)
+		{
+			wallLayerMask = ~LayerMask.GetMask("Agent", "WaitingAgent", "Ignore Raycast", "SignBoundary");
+		}
+		return wallLayerMask;
+	}
+
+	private Vector3 ResolveWallMovement(Vector3 fromPos, Vector3 targetPos)
+	{
+		int mask = GetWallLayerMask();
+		float radius = Mathf.Clamp(colliderRadius > 0.05f ? colliderRadius : 0.23f, 0.15f, 0.35f);
+		const float probeHeight = 0.7f;
+		const float skin = 0.02f;
+
+		Vector3 current = new Vector3(fromPos.x, 0f, fromPos.z);
+		DepenetrateFromWalls(ref current, radius, probeHeight, mask);
+
+		Vector3 remaining = new Vector3(targetPos.x - current.x, 0f, targetPos.z - current.z);
+		for (int iter = 0; iter < 2; iter++)
+		{
+			float dist = remaining.magnitude;
+			if (dist <= 1e-5f) break;
+
+			Vector3 dir = remaining / dist;
+			if (Physics.SphereCast(current + Vector3.up * probeHeight, radius, dir, out RaycastHit hit, dist + skin, mask, QueryTriggerInteraction.Ignore)
+				&& Mathf.Abs(hit.normal.y) < 0.5f
+				&& hit.collider.GetComponentInParent<Agent>() == null)
+			{
+				Vector3 wallNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
+				if (wallNormal.sqrMagnitude > 1e-6f)
+					wallNormal.Normalize();
+
+				float safeTravel = Mathf.Max(0f, hit.distance - skin);
+				current += dir * safeTravel;
+
+				Vector3 leftover = remaining - dir * safeTravel;
+				float intoWall = Vector3.Dot(leftover, wallNormal);
+				if (intoWall < 0f)
+				{
+					leftover -= wallNormal * intoWall;
+				}
+				remaining = leftover;
+			}
+			else
+			{
+				current += remaining;
+				break;
+			}
+		}
+
+		DepenetrateFromWalls(ref current, radius, probeHeight, mask);
+		current.y = 0f;
+		return current;
+	}
+
+	private void DepenetrateFromWalls(ref Vector3 pos, float radius, float probeHeight, int mask)
+	{
+		if (capsuleCollider == null) return;
+
+		int hitCount = Physics.OverlapSphereNonAlloc(pos + Vector3.up * probeHeight, radius, wallOverlapBuffer, mask, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < hitCount; i++)
+		{
+			Collider col = wallOverlapBuffer[i];
+			if (col == null || col == capsuleCollider || col.isTrigger) continue;
+			if (col.GetComponentInParent<Agent>() != null) continue;
+
+			if (Physics.ComputePenetration(capsuleCollider, pos, tr.rotation, col, col.transform.position, col.transform.rotation, out Vector3 pushDir, out float pushDist))
+			{
+				if (Mathf.Abs(pushDir.y) >= 0.5f || pushDist <= 0f) continue;
+				pushDir.y = 0f;
+				if (pushDir.sqrMagnitude > 1e-6f)
+				{
+					pos += pushDir.normalized * (pushDist + 0.005f);
+				}
+			}
+		}
 	}
 
 	void Animate(Vector3 previousPosition)
