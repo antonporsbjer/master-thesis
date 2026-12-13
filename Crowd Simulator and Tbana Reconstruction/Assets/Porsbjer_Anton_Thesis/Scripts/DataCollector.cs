@@ -174,9 +174,9 @@ public class DataCollector : MonoBehaviour
                 {
                     dataRecord.global.measuredAverageDensity = densityTracker.AverageDensity;
                     dataRecord.global.measuredPeakDensity = densityTracker.PeakDensity;
-                    dataRecord.global.crowdDensityAlpha = densityTracker.AverageDensity;
                 }
-                else if (SimulationGrid.instance != null)
+
+                if (SimulationGrid.instance != null)
                 {
                     dataRecord.global.crowdDensityAlpha = SimulationGrid.instance.alpha;
                 }
@@ -221,7 +221,7 @@ public class DataCollector : MonoBehaviour
             }
 
             // Finalize any in-progress VCA exposure if simulation is ending
-            float stopTime = Time.time;
+            float stopTime = SimulationGrid.CurrentSimTime;
             if (dataRecord.agents != null)
             {
                 foreach (var agent in dataRecord.agents)

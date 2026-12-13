@@ -111,7 +111,8 @@ public class Vision : MonoBehaviour
             agentData.totalNodesNavigated = myAgent.path != null ? myAgent.path.Count : 0;
         }
 
-        checkTimer += Time.deltaTime;
+        float simDt = SimulationGrid.CurrentSimDt;
+        checkTimer += simDt;
         if (checkTimer >= checkInterval)
         {
             if (checkInterval > 0f) checkTimer -= checkInterval;
@@ -138,7 +139,7 @@ public class Vision : MonoBehaviour
                 bool currentlyInVCA = IsWithinVolume(transform.position, vca);
                 if (!currentlyInVCA)
                 {
-                    float exitTime = Time.time;
+                    float exitTime = SimulationGrid.CurrentSimTime;
                     signData.isInVCA = false;
                     signData.timeInVCA += (exitTime - signData.timeStampEnteredVCA);
                     signData.continuousExposureTime = 0f; 
@@ -158,7 +159,7 @@ public class Vision : MonoBehaviour
                 {
                     if (signData.canSeeSign)
                     {
-                        signData.continuousExposureTime += Time.deltaTime;
+                        signData.continuousExposureTime += simDt;
                     }
                     else
                     {
@@ -182,7 +183,7 @@ public class Vision : MonoBehaviour
 
         if (currentlyInVCA && !signData.isInVCA)
         {
-            signData.timeStampEnteredVCA = Time.time;
+            signData.timeStampEnteredVCA = SimulationGrid.CurrentSimTime;
             signData.isInVCA = true;
             if (!activeVCAs.Contains(vca))
             {
@@ -225,7 +226,7 @@ public class Vision : MonoBehaviour
     {
         if (agentData != null && activeVCAs != null)
         {
-            float exitTime = Time.time;
+            float exitTime = SimulationGrid.CurrentSimTime;
             foreach (var vca in activeVCAs)
             {
                 if (vca != null && agentData.signTracking.TryGetValue(vca, out AgentSignData signData))
