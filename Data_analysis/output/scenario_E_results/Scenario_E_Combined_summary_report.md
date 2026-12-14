@@ -1,137 +1,181 @@
-# Scenario E Simulation Analysis Report: Corridor & Bottleneck Funnel Experiment
-**Run Identifier:** `Scenario_E_Combined` | **Generated on:** 2026-10-18 16:28:12
+# Scenario E Simulation Analysis Report: Controlled Corridor Factorial Experiment
+**Run Identifier:** `Scenario_E_Combined` | **Generated on:** 2026-12-14 19:24:07
 
-## 1. Experimental Overview & Research Objectives
-Scenario E serves as the **controlled canonical benchmark** of the thesis. By channeling pedestrians through a uniform straight corridor terminating in a bottleneck funnel:
-1. **Geometry-Induced Confounding is Eliminated**: Eliminates non-uniform path choices, multi-level stairs, and corner occlusions present in complex concourses (e.g., Scenario B).
-2. **Systematic Density Sweeps (RQ1)**: Tests 4 distinct crowd density regimes scaling from free flow (~60 agents, $\sim 0.046\ \mathrm{ped/m^2}$) to severe bottleneck congestion (~400 agents, $\sim 0.318\ \mathrm{ped/m^2}$).
-3. **Sign Configuration Factorial (RQ2)**: Evaluates mounting height ($H_{\text{sign}} \in \{2.0, 2.5, 3.0, 5.0\}$ m), downward pitch angle ($\theta_{\text{tilt}} \in \{15^\circ, 30^\circ, 45^\circ\}$), and sign viewing envelopes (`Sign_Hotel`: $D_{\max} = 15$ m, $t_{\text{comp}} = 1.0$ s vs `Sign_Main`: $D_{\max} = 10$ m, $t_{\text{comp}} = 2.4$ s).
-4. **Demographic Equity (RQ3)**: Assesses disparities between Adult Males ($h_{\text{eye}} = 1.58$ m), Adult Females ($h_{\text{eye}} = 1.45$ m), and Wheelchair Users ($h_{\text{eye}} = 1.17$ m).
+## 1. Experimental Overview & Methodology
+Scenario E serves as the **controlled canonical benchmark** of the thesis. Pedestrians traverse a uniform straight 4 m-wide corridor under closed-loop continuum crowd density control, isolating the effects of crowd density, mounting height, and downward pitch tilt without wayfinding or architectural confounding:
+1. **Factorial Design (`64` runs, 600 s simulation time each)**:
+   - **Target Crowd Density (RQ1)**: 4 closed-loop regimes ($\rho \in \{1.0, 1.5, 2.0, 2.4\}\ \mathrm{ped/m^2}$, corresponding to $\alpha \in \{0.22, 0.32, 0.43, 0.52\}$).
+   - **Sign Mounting Height (RQ2)**: $H_{\text{sign}} \in \{2.0, 2.5, 3.0, 3.5\}$ m.
+   - **Downward Pitch Tilt (RQ2)**: $\theta_{\text{tilt}} \in \{0^\circ, 15^\circ, 30^\circ, 45^\circ\}$.
+   - **Sign & Perception Model**: `Sign_Hotel` using ISO 3864-1 distance factors ($z_0 = 60$, $h = 0.5$ m $\Rightarrow D_{\max} = 30.0$ m, $d(\alpha) = D_{\max}\cos\alpha$), single-ray line-of-sight occlusion, and comprehension time $t_{\text{comp}} = 1.0$ s.
+2. **Demographic Equity (RQ3)**: Equal 1/3 cohort mix across Adult Males ($h_{\text{eye}} = 1.58$ m), Adult Females ($h_{\text{eye}} = 1.45$ m), and Wheelchair Users ($h_{\text{eye}} = 1.17$ m).
 
-- **Total Agent Interactions Analyzed**: `15642` records
-- **In-VCA Target Audience Sample**: `9196` records
+### Sample Scope & Filtering Transparency
+- **Total Raw Agent Records Across All Runs**: `255,501`
+- **All In-VCA Target Audience Records**: `251,260` (Overall SawSign = `92.40%`)
+- **Primary Evaluation Sample (Steady-State Completed Transits (post-10% warmup, Goal Reached))**: `206,547` (Overall SawSign = `94.84%`)
+> *Methodological note:* Excluding the initial 10% corridor-fill transient and end-of-run incomplete transits (`TotalNodesNavigated < 2`) prevents right-censoring bias from agents still entering the 30 m VCA when the 600 s timer stops. Pooled marginal tables (Sections 6A, 7A–C) weight observations by completed agent count (higher density runs naturally yield more pedestrians over 600 s); density-stratified tables (Sections 5, 6B, 8) report unconfounded per-density performance.
 
-## 2. Inferential Statistics: Two-Way ANOVA
+## 2. Simulation Quality & Closed-Loop Density Verification
+| Density Level       |   Runs |   Target (ped/m²) |   Measured Avg Mean (ped/m²) |   Measured Avg SD | Range (min - max)   |   Mean Peak / Avg |   Mean Spawned |   Mid-Run Misses (First 80%) |   Tail Miss Mean (%) |
+|:--------------------|-------:|------------------:|-----------------------------:|------------------:|:--------------------|------------------:|---------------:|-----------------------------:|---------------------:|
+| 1.0 ped/m² (α=0.22) |     16 |               1   |                        1.039 |             0.031 | 0.964 - 1.076       |              1.3  |           2354 |                            0 |                 1.57 |
+| 1.5 ped/m² (α=0.32) |     16 |               1.5 |                        1.552 |             0.022 | 1.509 - 1.596       |              1.25 |           3487 |                            0 |                 1.65 |
+| 2.0 ped/m² (α=0.43) |     16 |               2   |                        2.083 |             0.03  | 2.020 - 2.124       |              1.22 |           4618 |                            0 |                 1.65 |
+| 2.4 ped/m² (α=0.52) |     16 |               2.4 |                        2.469 |             0.048 | 2.385 - 2.538       |              1.21 |           5509 |                            0 |                 1.71 |
+
+
+## 3. Inferential Statistics: Two-Way ANOVAs
 ### A. Crowd Density Level x Demographic Cohort
-| Source                                      |      SS |   df | MS     | F      | p-value     | Partial eta^2   | Significant   |
-|:--------------------------------------------|--------:|-----:|:-------|:-------|:------------|:----------------|:--------------|
-| DensityLevel                                |   6.164 |    3 | 2.055  | 23.14  | 6.4296e-15  | 0.0075          | True          |
-| CleanAgentType                              |  42.584 |    2 | 21.292 | 239.83 | 2.9661e-102 | 0.0496          | True          |
-| Interaction (DensityLevel x CleanAgentType) |   4.369 |    6 | 0.728  | 8.20   | 7.1497e-09  | 0.0053          | True          |
-| Error (Residuals)                           | 815.356 | 9184 | 0.089  | -      | -           | -               | -             |
-| Total                                       | 868.473 | 9195 | -      | -      | -           | -               | -             |
+| Source                                      |        SS |     df | MS      | F       | p-value    | Partial eta^2   | Significant   |
+|:--------------------------------------------|----------:|-------:|:--------|:--------|:-----------|:----------------|:--------------|
+| DensityLevel                                |   204.142 |      3 | 68.047  | 1580.99 | 0.0000e+00 | 0.0224          | True          |
+| CleanAgentType                              |   763.55  |      2 | 381.775 | 8870.02 | 0.0000e+00 | 0.0791          | True          |
+| Interaction (DensityLevel x CleanAgentType) |   248.176 |      6 | 41.363  | 961.01  | 0.0000e+00 | 0.0272          | True          |
+| Error (Residuals)                           |  8889.48  | 206535 | 0.043   | -       | -          | -               | -             |
+| Total                                       | 10105.3   | 206546 | -       | -       | -          | -               | -             |
 
 
 ### B. Sign Mounting Height x Demographic Cohort
-| Source                                    |      SS |   df | MS     | F      | p-value     | Partial eta^2   | Significant   |
-|:------------------------------------------|--------:|-----:|:-------|:-------|:------------|:----------------|:--------------|
-| SignHeight                                |  22.765 |    2 | 11.382 | 131.75 | 3.8678e-57  | 0.0279          | True          |
-| CleanAgentType                            |  42.584 |    2 | 21.292 | 246.45 | 5.4917e-105 | 0.0509          | True          |
-| Interaction (SignHeight x CleanAgentType) |   9.42  |    4 | 2.355  | 27.26  | 1.5968e-22  | 0.0117          | True          |
-| Error (Residuals)                         | 793.704 | 9187 | 0.086  | -      | -           | -               | -             |
-| Total                                     | 868.473 | 9195 | -      | -      | -           | -               | -             |
+| Source                                    |        SS |     df | MS      | F       | p-value    | Partial eta^2   | Significant   |
+|:------------------------------------------|----------:|-------:|:--------|:--------|:-----------|:----------------|:--------------|
+| SignHeight                                |   422.182 |      3 | 140.727 | 3425.58 | 0.0000e+00 | 0.0474          | True          |
+| CleanAgentType                            |   763.55  |      2 | 381.775 | 9293.16 | 0.0000e+00 | 0.0826          | True          |
+| Interaction (SignHeight x CleanAgentType) |   434.897 |      6 | 72.483  | 1764.38 | 0.0000e+00 | 0.0488          | True          |
+| Error (Residuals)                         |  8484.72  | 206535 | 0.041   | -       | -          | -               | -             |
+| Total                                     | 10105.3   | 206546 | -       | -       | -          | -               | -             |
 
 
-## 3. Multivariate Regression Model (Full-Rank Specification)
-- **Model Fit**: $R^2 = 0.0864$ | Adjusted $R^2 = 0.0856$
-- **F-Statistic**: $F = 108.65$ ($p = 4.8758e-174$)
+### C. Sign Downward Pitch Tilt x Demographic Cohort
+| Source                                       |        SS |     df | MS      | F       | p-value     | Partial eta^2   | Significant   |
+|:---------------------------------------------|----------:|-------:|:--------|:--------|:------------|:----------------|:--------------|
+| SignTiltAngle                                |    50.691 |      3 | 16.897  | 379.24  | 1.1313e-245 | 0.0055          | True          |
+| CleanAgentType                               |   763.55  |      2 | 381.775 | 8568.70 | 0.0000e+00  | 0.0766          | True          |
+| Interaction (SignTiltAngle x CleanAgentType) |    89.029 |      6 | 14.838  | 333.03  | 0.0000e+00  | 0.0096          | True          |
+| Error (Residuals)                            |  9202.08  | 206535 | 0.045   | -       | -           | -               | -             |
+| Total                                        | 10105.3   | 206546 | -       | -       | -           | -               | -             |
+
+
+### D. Sign Height x Downward Pitch Tilt (Wheelchair Cohort)
+| Source                                   |       SS |    df | MS      | F       | p-value     | Partial eta^2   | Significant   |
+|:-----------------------------------------|---------:|------:|:--------|:--------|:------------|:----------------|:--------------|
+| SignHeight                               |  818.243 |     3 | 272.748 | 2613.80 | 0.0000e+00  | 0.1020          | True          |
+| SignTiltAngle                            |  138.117 |     3 | 46.039  | 441.20  | 5.7686e-284 | 0.0188          | True          |
+| Interaction (SignHeight x SignTiltAngle) |    3.02  |     9 | 0.336   | 3.22    | 6.6424e-04  | 0.0004          | True          |
+| Error (Residuals)                        | 7206.56  | 69062 | 0.104   | -       | -           | -               | -             |
+| Total                                    | 8165.94  | 69077 | -       | -       | -           | -               | -             |
+
+
+## 4. Multivariate OLS Regression Model
+- **Model Fit**: $R^2 = 0.1964$ | Adjusted $R^2 = 0.1963$
+- **F-Statistic**: $F = 5046.75$ ($p = 0.0000e+00$)
 
 | Variable               |   Coefficient (beta) |   Std Error |   t-statistic |    p-value | 95% CI             | Significant (p < 0.05)   |
 |:-----------------------|---------------------:|------------:|--------------:|-----------:|:-------------------|:-------------------------|
-| Intercept              |               0.7941 |      0.0334 |         23.79 | 0          | [0.7287, 0.8596]   | True                     |
-| SignTiltAngle          |               0.0042 |      0.0018 |          2.38 | 0.017541   | [0.0007, 0.0076]   | True                     |
-| SignTiltAngle_sq       |              -0.0067 |      0.0029 |         -2.32 | 0.020475   | [-0.0123, -0.0010] | True                     |
-| Tilt_x_Wheelchair      |              -0.0003 |      0.0005 |         -0.49 | 0.62437    | [-0.0013, 0.0008]  | False                    |
-| SignHeight             |               0.0645 |      0.0093 |          6.91 | 5.0289e-12 | [0.0462, 0.0828]   | True                     |
-| Height_x_Wheelchair    |               0.1532 |      0.0164 |          9.37 | 0          | [0.1212, 0.1853]   | True                     |
-| MeasuredAverageDensity |              -0.2201 |      0.0343 |         -6.41 | 1.5365e-10 | [-0.2875, -0.1528] | True                     |
-| IsFemale               |              -0.0432 |      0.0075 |         -5.76 | 8.5297e-09 | [-0.0579, -0.0285] | True                     |
-| IsWheelchair           |              -0.5323 |      0.0436 |        -12.2  | 0          | [-0.6178, -0.4467] | True                     |
+| Intercept              |               0.9687 |      0.0036 |        271.8  | 0          | [0.9618, 0.9757]   | True                     |
+| SignTiltAngle          |               0.0005 |      0.0001 |          4.38 | 1.2066e-05 | [0.0003, 0.0007]   | True                     |
+| SignTiltAngle_sq       |              -0.0012 |      0.0002 |         -5.05 | 4.3978e-07 | [-0.0017, -0.0007] | True                     |
+| Tilt_x_Wheelchair      |               0.0069 |      0.0002 |         35.7  | 0          | [0.0065, 0.0073]   | True                     |
+| Tilt_sq_x_Wheelchair   |              -0.0104 |      0.0004 |        -25.28 | 0          | [-0.0112, -0.0096] | True                     |
+| SignHeight             |               0.0191 |      0.001  |         19.98 | 0          | [0.0173, 0.0210]   | True                     |
+| Height_x_Wheelchair    |               0.1504 |      0.0017 |         91.02 | 0          | [0.1472, 0.1537]   | True                     |
+| MeasuredAverageDensity |              -0.0126 |      0.0011 |        -11.94 | 0          | [-0.0147, -0.0105] | True                     |
+| Density_x_Wheelchair   |              -0.1418 |      0.0018 |        -77.7  | 0          | [-0.1454, -0.1382] | True                     |
+| IsFemale               |              -0.014  |      0.0011 |        -13.09 | 0          | [-0.0161, -0.0119] | True                     |
+| IsWheelchair           |              -0.346  |      0.0061 |        -56.67 | 0          | [-0.3580, -0.3340] | True                     |
 
 
-### Derived Optimal Downward Pitch Angle (θ*)
-- **General Population Optimal Angle**: `θ* ≈ 31.4°`
-- **Wheelchair Cohort Optimal Angle**: `θ* ≈ 29.4°`
+### Derived Quadratic Optimal Downward Pitch Angle ($\theta^*$)
+- **Standing Reference Optimal Pitch**: $\theta^* \approx 20.4^\circ$
+- **Wheelchair Cohort Optimal Pitch**: $\theta^* \approx 31.8^\circ$
 
-> **Ergonomic Note**: Downward pitch tilt mitigates visual foreshortening from lower eye positions ($h_{\text{eye}} = 1.17$ m), but excessive tilt (>30°) truncates the ground projection of the VCA prematurely, reducing available exposure time before reaching the sign.
-
-## 4. Crowd Density Degradation & Inequity Scaling (RQ1 & RQ3)
-| Density Level             |   Avg Density (ped/m²) |   Peak Density (ped/m²) |   VCA Entrants |   Overall In-VCA Vis (%) |   Adult Male Vis (%) | Adult Male 95% CI   |   Adult Female Vis (%) | Adult Female 95% CI   |   Wheelchair Vis (%) | Wheelchair 95% CI   |   Disparity (Male - Female) |   Disparity (Male - Wheelchair) |
-|:--------------------------|-----------------------:|------------------------:|---------------:|-------------------------:|---------------------:|:--------------------|-----------------------:|:----------------------|---------------------:|:--------------------|----------------------------:|--------------------------------:|
-| Level 1: Low (~60)        |                 0.0463 |                  0.0894 |            669 |                    96.71 |                99.08 | [96.7, 99.7]        |                  97.08 | [94.1, 98.6]          |                93.87 | [89.8, 96.4]        |                        2    |                            5.21 |
-| Level 2: Medium (~165)    |                 0.1195 |                  0.2155 |           1959 |                    91.48 |                95.78 | [94.0, 97.1]        |                  92.9  | [90.6, 94.7]          |                85.8  | [82.9, 88.3]        |                        2.87 |                            9.98 |
-| Level 3: High (~275)      |                 0.206  |                  0.3554 |           2879 |                    89.2  |                95.9  | [94.4, 97.0]        |                  91.76 | [89.9, 93.3]          |                79.64 | [76.9, 82.1]        |                        4.14 |                           16.26 |
-| Level 4: Very High (~400) |                 0.314  |                  0.5049 |           3689 |                    87.23 |                96.15 | [94.9, 97.1]        |                  90.41 | [88.6, 92.0]          |                75.04 | [72.6, 77.4]        |                        5.74 |                           21.11 |
+## 5. Crowd Density Degradation & Demographic Inequity (RQ1 & RQ3)
+| Density Level       |   Avg Density (ped/m²) |   Peak Density (ped/m²) |   Sample Size (N) |   Overall Vis (%) |   Adult Male Vis (%) | Adult Male 95% CI   |   Adult Female Vis (%) | Adult Female 95% CI   |   Wheelchair Vis (%) | Wheelchair 95% CI   |   Disparity (Male - Female) |   Disparity (Male - Wheelchair) |
+|:--------------------|-----------------------:|------------------------:|------------------:|------------------:|---------------------:|:--------------------|-----------------------:|:----------------------|---------------------:|:--------------------|----------------------------:|--------------------------------:|
+| 1.0 ped/m² (α=0.22) |                  1.039 |                   1.352 |             30523 |             99.17 |                99.94 | [99.87, 99.97]      |                  99.77 | [99.66, 99.85]        |                97.82 | [97.52, 98.09]      |                        0.17 |                            2.12 |
+| 1.5 ped/m² (α=0.32) |                  1.552 |                   1.934 |             45128 |             98.06 |                99.97 | [99.93, 99.99]      |                  99.8  | [99.71, 99.86]        |                94.39 | [94.01, 94.75]      |                        0.17 |                            5.58 |
+| 2.0 ped/m² (α=0.43) |                  2.083 |                   2.537 |             59728 |             94.66 |                99.95 | [99.91, 99.98]      |                  98.67 | [98.50, 98.82]        |                85.38 | [84.89, 85.87]      |                        1.28 |                           14.57 |
+| 2.4 ped/m² (α=0.52) |                  2.469 |                   2.997 |             71168 |             91.09 |                99.6  | [99.51, 99.67]      |                  96.78 | [96.55, 97.00]        |                77.04 | [76.50, 77.57]      |                        2.82 |                           22.56 |
 
 
-## 5. Sign Mounting Height Optimization & Occlusion Shielding (RQ2)
+## 6. Sign Mounting Height Optimization & Occlusion Shielding (RQ2)
 ### A. Overall Height Sensitivity
-|   Sign Height (m) |   VCA Entrants |   Overall Vis (%) |   Adult Male Vis (%) | Adult Male 95% CI   |   Adult Female Vis (%) | Adult Female 95% CI   |   Wheelchair Vis (%) | Wheelchair 95% CI   |   Disparity (Male - Female) |   Disparity (Male - Wheelchair) |
-|------------------:|---------------:|------------------:|---------------------:|:--------------------|-----------------------:|:----------------------|---------------------:|:--------------------|----------------------------:|--------------------------------:|
-|               2   |           3142 |             82.81 |                94.34 | [92.8, 95.6]        |                  85.55 | [83.3, 87.5]          |                68.04 | [65.1, 70.8]        |                        8.79 |                           26.3  |
-|               2.5 |           3258 |             91.28 |                96.64 | [95.4, 97.6]        |                  94.63 | [93.1, 95.8]          |                83.05 | [80.8, 85.1]        |                        2.01 |                           13.58 |
-|               3   |           2796 |             94.74 |                97.74 | [96.6, 98.5]        |                  96.01 | [94.5, 97.1]          |                90.17 | [88.0, 92.0]        |                        1.73 |                            7.57 |
+|   Sign Height (m) |   Sample Size (N) |   Overall Vis (%) |   Adult Male Vis (%) | Adult Male 95% CI   |   Adult Female Vis (%) | Adult Female 95% CI   |   Wheelchair Vis (%) | Wheelchair 95% CI   |   Disparity (Male - Female) |   Disparity (Male - Wheelchair) |
+|------------------:|------------------:|------------------:|---------------------:|:--------------------|-----------------------:|:----------------------|---------------------:|:--------------------|----------------------------:|--------------------------------:|
+|               2   |             51810 |             87.16 |                99.34 | [99.20, 99.45]      |                  94.37 | [94.02, 94.71]        |                67.93 | [67.23, 68.62]      |                        4.96 |                           31.41 |
+|               2.5 |             51718 |             96.11 |               100    | [99.98, 100.00]     |                  99.49 | [99.37, 99.58]        |                88.86 | [88.38, 89.32]      |                        0.51 |                           11.14 |
+|               3   |             51473 |             97.81 |               100    | [99.98, 100.00]     |                  99.9  | [99.84, 99.94]        |                93.52 | [93.14, 93.88]      |                        0.1  |                            6.48 |
+|               3.5 |             51546 |             98.32 |               100    | [99.98, 100.00]     |                  99.99 | [99.97, 100.00]       |                95.02 | [94.68, 95.33]      |                        0.01 |                            4.98 |
 
 
 ### B. Wheelchair Shielding: Height x Density Interaction
-|   Sign Height (m) |   Wheelchair Vis Low (~60) (%) |   Wheelchair Vis Medium (~165) (%) |   Wheelchair Vis High (~275) (%) |   Wheelchair Vis Very High (~400) (%) |
-|------------------:|-------------------------------:|-----------------------------------:|---------------------------------:|--------------------------------------:|
-|               2   |                          92.54 |                              77.83 |                            67.34 |                                 60.18 |
-|               2.5 |                          92    |                              84.82 |                            83.71 |                                 80.63 |
-|               3   |                          97.14 |                              93.05 |                            87.41 |                                 88.57 |
+|   Sign Height (m) |   WC @ 1.0 ped/m² (%) |   WC @ 1.5 ped/m² (%) |   WC @ 2.0 ped/m² (%) |   WC @ 2.4 ped/m² (%) |
+|------------------:|----------------------:|----------------------:|----------------------:|----------------------:|
+|               2   |                 92.79 |                 81.83 |                 63.97 |                 51.55 |
+|               2.5 |                 98.91 |                 97.55 |                 88.37 |                 79.72 |
+|               3   |                 99.76 |                 98.99 |                 93.75 |                 87.18 |
+|               3.5 |                 99.92 |                 99.36 |                 95.64 |                 89.65 |
 
 
-## 6. Sign Downward Pitch Tilt Sensitivity (RQ2)
-|   Sign Tilt Angle (deg) |   VCA Entrants |   Overall Vis (%) |   Adult Male Vis (%) | Adult Male 95% CI   |   Adult Female Vis (%) | Adult Female 95% CI   |   Wheelchair Vis (%) | Wheelchair 95% CI   |   Disparity (Male - Female) |   Disparity (Male - Wheelchair) |
-|------------------------:|---------------:|------------------:|---------------------:|:--------------------|-----------------------:|:----------------------|---------------------:|:--------------------|----------------------------:|--------------------------------:|
-|                      15 |           2851 |             88.71 |                96.61 | [95.3, 97.6]        |                  90.38 | [88.3, 92.1]          |                79.16 | [76.5, 81.6]        |                        6.24 |                           17.46 |
-|                      30 |           3276 |             90.29 |                96.33 | [95.1, 97.3]        |                  92.76 | [91.0, 94.2]          |                81.38 | [78.9, 83.6]        |                        3.57 |                           14.94 |
-|                      45 |           3069 |             89.21 |                95.67 | [94.2, 96.8]        |                  92.41 | [90.6, 93.9]          |                79.63 | [77.1, 82.0]        |                        3.25 |                           16.04 |
+## 7. Sign Downward Pitch Tilt Sensitivity & Height x Tilt Design Maps (RQ2)
+### A. Overall Pitch Tilt Sensitivity
+|   Sign Tilt Angle (deg) |   Sample Size (N) |   Mean TimeInVCA (s) |   Overall Vis (%) |   Adult Male Vis (%) | Adult Male 95% CI   |   Adult Female Vis (%) | Adult Female 95% CI   |   Wheelchair Vis (%) | Wheelchair 95% CI   |   Disparity (Male - Female) |   Disparity (Male - Wheelchair) |
+|------------------------:|------------------:|---------------------:|------------------:|---------------------:|:--------------------|-----------------------:|:----------------------|---------------------:|:--------------------|----------------------------:|--------------------------------:|
+|                       0 |             51513 |                32.74 |             92.16 |                99.87 | [99.80, 99.91]      |                  98.17 | [97.95, 98.36]        |                78.6  | [77.98, 79.21]      |                        1.7  |                           21.26 |
+|                      15 |             51773 |                32.8  |             95.67 |                99.92 | [99.87, 99.96]      |                  98.77 | [98.60, 98.93]        |                88.33 | [87.84, 88.80]      |                        1.15 |                           11.6  |
+|                      30 |             51564 |                29.8  |             96.11 |                99.92 | [99.87, 99.96]      |                  98.97 | [98.81, 99.11]        |                89.44 | [88.98, 89.89]      |                        0.95 |                           10.48 |
+|                      45 |             51697 |                25.16 |             95.42 |                99.62 | [99.52, 99.70]      |                  97.81 | [97.58, 98.01]        |                88.87 | [88.39, 89.33]      |                        1.82 |                           10.75 |
 
 
-## 7. Two-Way Factorial Matrix: Density Level x Pitch Angle
-| Density Level             |   Avg Density (ped/m²) |   Tilt Angle (deg) |   VCA Entrants |   Adult Male Vis (%) |   Adult Female Vis (%) |   Wheelchair Vis (%) |   Disparity (Male - Wheelchair) |
-|:--------------------------|-----------------------:|-------------------:|---------------:|---------------------:|-----------------------:|---------------------:|--------------------------------:|
-| Level 1: Low (~60)        |                 0.0446 |                 15 |            218 |               100    |                  95.77 |                97.18 |                            2.82 |
-| Level 1: Low (~60)        |                 0.0477 |                 30 |            221 |                98.7  |                  98.63 |                95.77 |                            2.93 |
-| Level 1: Low (~60)        |                 0.0466 |                 45 |            230 |                98.44 |                  96.88 |                88.57 |                            9.87 |
-| Level 2: Medium (~165)    |                 0.1169 |                 15 |            764 |                96.25 |                  90.16 |                87.75 |                            8.51 |
-| Level 2: Medium (~165)    |                 0.1228 |                 30 |            615 |                96.79 |                  94.09 |                84.62 |                           12.18 |
-| Level 2: Medium (~165)    |                 0.1194 |                 45 |            580 |                94.26 |                  95.29 |                84.58 |                            9.68 |
-| Level 3: High (~275)      |                 0.2016 |                 15 |            933 |                97.59 |                  92.15 |                82.64 |                           14.96 |
-| Level 3: High (~275)      |                 0.2168 |                 30 |           1011 |                95.49 |                  92.01 |                79.25 |                           16.25 |
-| Level 3: High (~275)      |                 0.1986 |                 45 |            935 |                94.75 |                  91.1  |                76.97 |                           17.78 |
-| Level 4: Very High (~400) |                 0.3071 |                 15 |            936 |                95.18 |                  87.42 |                64.76 |                           30.41 |
-| Level 4: Very High (~400) |                 0.3261 |                 30 |           1429 |                96.38 |                  91.67 |                79.24 |                           17.14 |
-| Level 4: Very High (~400) |                 0.3058 |                 45 |           1324 |                96.57 |                  91.28 |                77.83 |                           18.74 |
+### B. Wheelchair Visibility (%) by Height x Pitch Tilt
+|   Sign Height (m) |    0° |   15° |   30° |   45° |
+|------------------:|------:|------:|------:|------:|
+|               2   | 60.44 | 69.89 | 71.49 | 69.86 |
+|               2.5 | 81.1  | 90.14 | 91.98 | 92.31 |
+|               3   | 85.17 | 96.1  | 96.91 | 95.92 |
+|               3.5 | 87.63 | 97.34 | 97.37 | 97.77 |
 
 
-## 8. Sign Specification Contrast: Sign_Hotel vs Sign_Main
-Demonstrating how viewing distance ($D_{\max}$) and comprehension threshold ($t_{\text{comp}}$) govern performance:
-| Sign       |   VCA Distance (m) |   Comprehension Time (s) |   Tilt Angle (deg) |   Target VCA Count |   Adult Male Vis (%) |   Adult Female Vis (%) |   Wheelchair Vis (%) |   Disparity (M-W) |
-|:-----------|-------------------:|-------------------------:|-------------------:|-------------------:|---------------------:|-----------------------:|---------------------:|------------------:|
-| Sign_Hotel |                 15 |                      1   |                 15 |               2195 |                97.51 |                  90.31 |                82.69 |             14.82 |
-| Sign_Hotel |                 15 |                      1   |                 30 |               2502 |                97.28 |                  94.55 |                86.24 |             11.04 |
-| Sign_Hotel |                 15 |                      1   |                 45 |               2406 |                97.12 |                  93.14 |                83.59 |             13.53 |
-| Sign_Main  |                 10 |                      2.4 |                 15 |                656 |                93.67 |                  90.61 |                67.57 |             26.1  |
-| Sign_Main  |                 10 |                      2.4 |                 30 |                774 |                93.16 |                  87.11 |                65.88 |             27.27 |
-| Sign_Main  |                 10 |                      2.4 |                 45 |                663 |                90.32 |                  89.62 |                66.24 |             24.08 |
+### C. Overall Visibility (%) by Height x Pitch Tilt
+|   Sign Height (m) |    0° |   15° |   30° |   45° |
+|------------------:|------:|------:|------:|------:|
+|               2   | 84.63 | 88.35 | 89.12 | 86.51 |
+|               2.5 | 93.24 | 96.56 | 97.29 | 97.35 |
+|               3   | 94.96 | 98.7  | 98.97 | 98.66 |
+|               3.5 | 95.8  | 99.1  | 99.12 | 99.25 |
 
 
-## 9. Corridor Funnel Route Penetration
-|   Start Node |   Total Agents |   In-VCA Rate (%) |   Saw Sign Rate (%) |   Mean Time in VCA (s) |
-|-------------:|---------------:|------------------:|--------------------:|-----------------------:|
-|            1 |           2747 |             91.81 |               84.2  |                   9.92 |
-|            2 |           2492 |             87.28 |               76.08 |                   8.14 |
-|            3 |            548 |             90.15 |               78.83 |                   9.16 |
-|            4 |             22 |             90.91 |               86.36 |                   8.91 |
-|            5 |           2030 |             90.34 |               82.32 |                   9.57 |
-|            6 |           2478 |             86.8  |               76.43 |                   8.05 |
+## 8. Two-Way Factorial Matrix: Density Level x Pitch Angle
+| Density Level       |   Avg Density (ped/m²) |   Tilt Angle (deg) |   Sample Size (N) |   Adult Male Vis (%) |   Adult Female Vis (%) |   Wheelchair Vis (%) |   Disparity (Male - Wheelchair) |
+|:--------------------|-----------------------:|-------------------:|------------------:|---------------------:|-----------------------:|---------------------:|--------------------------------:|
+| 1.0 ped/m² (α=0.22) |                  1.02  |                  0 |              7580 |               100    |                  99.72 |                96.32 |                            3.68 |
+| 1.0 ped/m² (α=0.22) |                  1.039 |                 15 |              7668 |                99.96 |                  99.84 |                97.93 |                            2.03 |
+| 1.0 ped/m² (α=0.22) |                  1.035 |                 30 |              7610 |                99.96 |                  99.84 |                98.42 |                            1.54 |
+| 1.0 ped/m² (α=0.22) |                  1.062 |                 45 |              7665 |                99.84 |                  99.68 |                98.62 |                            1.22 |
+| 1.5 ped/m² (α=0.32) |                  1.555 |                  0 |             11287 |                99.97 |                  99.87 |                89.62 |                           10.36 |
+| 1.5 ped/m² (α=0.32) |                  1.551 |                 15 |             11283 |               100    |                  99.95 |                96.02 |                            3.98 |
+| 1.5 ped/m² (α=0.32) |                  1.55  |                 30 |             11282 |                99.95 |                  99.87 |                96.35 |                            3.6  |
+| 1.5 ped/m² (α=0.32) |                  1.552 |                 45 |             11276 |                99.97 |                  99.53 |                95.62 |                            4.35 |
+| 2.0 ped/m² (α=0.43) |                  2.077 |                  0 |             14906 |                99.94 |                  98.29 |                76.06 |                           23.88 |
+| 2.0 ped/m² (α=0.43) |                  2.091 |                 15 |             14944 |               100    |                  98.73 |                88.15 |                           11.85 |
+| 2.0 ped/m² (α=0.43) |                  2.061 |                 30 |             14909 |               100    |                  99.41 |                89.43 |                           10.57 |
+| 2.0 ped/m² (α=0.43) |                  2.103 |                 45 |             14969 |                99.88 |                  98.24 |                87.96 |                           11.92 |
+| 2.4 ped/m² (α=0.52) |                  2.447 |                  0 |             17740 |                99.68 |                  96.31 |                66.23 |                           33.45 |
+| 2.4 ped/m² (α=0.52) |                  2.509 |                 15 |             17878 |                99.8  |                  97.61 |                79.49 |                           20.31 |
+| 2.4 ped/m² (α=0.52) |                  2.457 |                 30 |             17763 |                99.83 |                  97.65 |                81.38 |                           18.45 |
+| 2.4 ped/m² (α=0.52) |                  2.464 |                 45 |             17787 |                99.08 |                  95.53 |                81.08 |                           18    |
 
 
-## 10. Key Methodological Takeaways for Master's Thesis
-1. **Occlusion Non-Linearity in Constrained Geometry**: In a straight funnel corridor, high crowd density severely penalizes shorter cohorts. While Adult Male visibility degrades by only **2.56 percentage points** (from 99.08% to 96.52%), Wheelchair accessibility degrades by **16.63 percentage points** (from 93.87% to 77.24%), causing the demographic disparity gap to nearly **quadruple from 5.21% to 19.28%**.
-2. **Mounting Height as the Dominant Countermeasure**: Raising mounting height from 2.0m to 2.5m and 3.0m produces dramatic accessibility gains for wheelchair users (improving from **68.04% at 2.0m to 90.17% at 3.0m**). At 3.0m height, the Male-Wheelchair inequality gap is compressed from **26.30% down to 7.57%**.
-3. **Shielding Vulnerable Cohorts Under Congestion**: At 2.0m height, wheelchair visibility under extreme crowd density collapses to **60.18%**. Elevating the sign to 3.0m maintains wheelchair visibility at **88.57%**, effectively neutralising 71% of the density-induced occlusion loss.
-4. **Downward Pitch Inverted-U Behavior**: Pitch tilt yields the lowest demographic disparity at **30°** (14.94% gap vs 15.71% at 15° and 16.04% at 45°). Excessive pitch at 45° clips the catchment volume against the floor, slightly reducing in-VCA visibility across all cohorts.
-5. **Comprehension Threshold Vulnerability**: Requiring $t_{\text{comp}} = 2.4$ s (`Sign_Main`) within a shorter 10m envelope results in lower target detection (69.69% overall, 83.24% in-VCA) than $t_{\text{comp}} = 1.0$ s with a 15m envelope (`Sign_Hotel`: 83.26% overall, 91.81% in-VCA). Pedestrians traversing the funnel frequently experience brief intermittent occlusions that reset the continuous 2.4s comprehension timer.
+## 9. Corridor Route Penetration
+|   Start Node |   Total Spawned |   In-VCA Rate (%) |   Steady Completed (N) |   Steady Saw Sign Rate (%) |   Mean Time in VCA (s) |
+|-------------:|----------------:|------------------:|-----------------------:|---------------------------:|-----------------------:|
+|            0 |            2375 |             98.74 |                   1907 |                      96.01 |                  32.17 |
+|            1 |          253126 |             98.34 |                 204640 |                      94.83 |                  30.11 |
+
+
+## 10. Key Methodological & Design Takeaways for Master's Thesis
+1. **Severe Non-Linear Occlusion for Lower Eye Heights (RQ1 & RQ3)**: Increasing corridor density from `1.04` to `2.47` ped/m² reduces Adult Male visibility by only **0.34 pp** (99.94% → 99.60%) and Adult Female visibility by **2.99 pp** (99.77% → 96.78%), whereas Wheelchair visibility drops by **20.78 pp** (97.82% → 77.04%), expanding the Male–Wheelchair disparity gap from **2.12 pp** to **22.56 pp**.
+2. **Mounting Height Is the Dominant Equity Countermeasure (RQ2)**: Raising sign height from `2.0 m` to `3.5 m` boosts Wheelchair visibility from **67.93%** to **95.02%** and compresses the Male–Wheelchair disparity gap from **31.41 pp** down to **4.98 pp**.
+3. **Shielding Under Peak Congestion (`WC @ 2.4 ped/m² (%)`)**: At the lowest mounting height (`2.0 m`), Wheelchair visibility under peak density drops to **51.55%**; elevating the sign to `3.5 m` restores Wheelchair visibility to **89.65%** (+38.10 pp).
+4. **Downward Pitch Tilt & ISO 3864-1 Foreshortening Trade-Off (RQ2)**: Adding downward pitch improves Wheelchair visibility from **78.60%** at `0°` to a peak of **89.44%** at `30°` (reducing the Male–Wheelchair gap from 21.26 pp to 10.48 pp). At steep `45°` tilt, ISO $\cos(\alpha)$ foreshortening shortens mean VCA dwell time from **32.74 s** down to **25.16 s**, penalizing low-mounted signs (`2.0 m`).
+5. **Recommended Engineering Envelope**: Across the 4×4 height–tilt grid, Wheelchair visibility spans from **60.44%** (`2.0 m`, `0°`) up to **97.77%** (`3.5 m`, `45°`). Mounting at **3.0–3.5 m with 15°–30° downward tilt** captures nearly all achievable equity (~97–98% Wheelchair, ~100% standing) while avoiding the steep-tilt ISO range penalty.
