@@ -65,6 +65,10 @@ public class NewSpawner : MonoBehaviour {
 	[Min(0f)]
 	public float spawnDensityCheckArea = 0f;
 
+	[Header("Entrance / Zone Identification")]
+	[Tooltip("Logical station entrance / zone ID (e.g., 1, 2, 4, 5, 6). If <= 0, auto-parsed from parent zone or spawner name.")]
+	public int entranceId = -1;
+
 	[Header("Demographic Distribution Ratios")]
 	[Tooltip("Optional custom weighting across agentPrefab children (e.g. for Scenario A-2: 0.25 wheelchair, 0.375 female, 0.375 male)")]
 	public bool useCustomDemographics = false;
@@ -128,8 +132,53 @@ public class NewSpawner : MonoBehaviour {
 		}
 	}
 
+	void Awake()
+	{
+		entranceId = ResolveEntranceId();
+	}
+
+	private int ResolveEntranceId()
+	{
+		if (entranceId > 0) return entranceId;
+
+		if (transform.parent != null)
+		{
+			int fromParent = ExtractLeadingPositiveInt(transform.parent.name);
+			if (fromParent > 0) return fromParent;
+		}
+
+		int fromName = ExtractLeadingPositiveInt(gameObject.name);
+		if (fromName > 0) return fromName;
+
+		return -1;
+	}
+
+	private static int ExtractLeadingPositiveInt(string text)
+	{
+		if (string.IsNullOrEmpty(text)) return -1;
+		int start = -1;
+		for (int i = 0; i < text.Length; i++)
+		{
+			if (char.IsDigit(text[i]))
+			{
+				if (start == -1) start = i;
+			}
+			else if (start != -1)
+			{
+				if (int.TryParse(text.Substring(start, i - start), out int val) && val > 0)
+					return val;
+				start = -1;
+			}
+		}
+		if (start != -1 && int.TryParse(text.Substring(start), out int tailVal) && tailVal > 0)
+			return tailVal;
+		return -1;
+	}
+
 	void Start()
 	{
+		if (entranceId <= 0)
+			entranceId = ResolveEntranceId();
 		mainScript = FindObjectOfType<Main>();
 		if (agentList == null && mainScript != null)
 		{
@@ -219,6 +268,7 @@ public class NewSpawner : MonoBehaviour {
 				continue;
 			}
 
+			a.entranceId = entranceId;
 			a.InitializeAgent(pos, start, goal, map);
 			if (agentEditorContainer != null)
 				a.transform.parent = agentEditorContainer.transform;
@@ -270,6 +320,7 @@ public class NewSpawner : MonoBehaviour {
 			}
 			if (a == null) continue;
 
+			a.entranceId = entranceId;
 			a.transform.position = agentPos;
 			a.transform.RotateAround(new Vector3(0f, 0f, 0f), new Vector3(0f, 1f, 0f), n * phi);
 			a.noMap = true;
@@ -398,6 +449,7 @@ public class NewSpawner : MonoBehaviour {
 			return;
 		}
 
+		agent.entranceId = entranceId;
 		agent.InitializeAgent(startPosition, node, goal, map);
 
 		if (agentEditorContainer != null)
@@ -485,6 +537,7 @@ public class NewSpawner : MonoBehaviour {
 			gr[i].number = i;
 			gr[i].c = comp;
 			Agent sa = gr[i];
+			sa.entranceId = entranceId;
 			sa.InitializeAgent(followerPositions[i], start, goal, map);
 			if (agentEditorContainer != null)
 				sa.transform.parent = agentEditorContainer.transform;

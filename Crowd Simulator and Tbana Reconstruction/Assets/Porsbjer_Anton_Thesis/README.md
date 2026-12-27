@@ -36,9 +36,9 @@ All thesis-specific research logic is encapsulated here and extends the core sim
 
 | Cohort | Eye Height ($H_{\text{eye}}$) | Stature ($H$) | Description |
 | :--- | :--- | :--- | :--- |
-| **Adult Male** | $\approx 1.63\,\text{m}$ | $1.75\,\text{m}$ | Upper percentile standing eye height |
-| **Adult Female** | $\approx 1.51\,\text{m}$ | $1.63\,\text{m}$ | Lower percentile standing eye height |
-| **Wheelchair** | $\approx 1.15\,\text{m}$ | $1.30\,\text{m}$ | Seated perspective; maximum occlusion vulnerability |
+| **Adult Male** | $1.58\,\text{m}$ | $1.71\,\text{m}$ | Upper percentile standing eye height (MEXT / Motamedi et al.) |
+| **Adult Female** | $1.45\,\text{m}$ | $1.58\,\text{m}$ | Lower percentile standing eye height (MEXT / Motamedi et al.) |
+| **Wheelchair** | $1.17\,\text{m}$ | $1.30\,\text{m}$ | Seated perspective; maximum occlusion vulnerability |
 
 ---
 
@@ -46,56 +46,41 @@ All thesis-specific research logic is encapsulated here and extends the core sim
 
 Located in `Assets/Porsbjer_Anton_Thesis/Scenes/Scenarios/`:
 
-### `Scenario_A1.unity` (Corridor Baseline - Binary Adults)
-- **Environment**: Linear corridor testbed ($3.0\,\text{m}$ width).
-- **Demographics**: Binary adult population (Adult Male, Adult Female).
-- **Signage**: 5 pre-positioned signs (`Sign_0` baseline, `Sign_A` through `Sign_D` corridor waypoints).
+### `Scenario-A1.unity` & `Scenario-A2.unity` (Framework Validation)
+- **Environment**: Generic subway corridor ($\sim 440\,\text{m}^2$) replicating Motamedi et al. (2017) Case Study 1.
+- **Demographics**:
+  - `Scenario-A1`: 50% Adult Male, 50% Adult Female.
+  - `Scenario-A2`: 75% standing adults, 25% seated wheelchair users.
+- **Signage**: 5 spatial alternatives (`Sign_0`, `Sign_A`–`Sign_D`), $H_{\text{sign}} = 3.0\,\text{m}$, $D_{\max} = 15.0\,\text{m}$, $\theta = 90^\circ$, $t_{\text{comp}} = 1.0\,\text{s}$.
+- **Objective**: Validates that the Unity + UIC + raycast pipeline reproduces the directional demographic visibility disparities reported by Motamedi et al. (2017).
 
-### `Scenario_A2.unity` (Corridor Baseline - Inclusive Accessibility)
-- **Environment**: Linear corridor testbed.
-- **Demographics**: 75% standing adults, 25% wheelchair users.
-- **Objective**: Evaluates seated eye-height occlusion disparities against standing cohorts.
+### `Scenario-B.unity` (Controlled Baseline Experiment — Primary Study)
+- **Environment**: Controlled straight corridor ($4\,\text{m} \times 20\,\text{m}$ measurement box via `CorridorDensityTracker`).
+- **Experiment Matrix (`RunManager`, 64 runs, $600\,\text{s}$ each)**:
+  - **Mode**: `ClosedLoopTargetDensity`
+  - **Mounting Heights**: $\{2.0, 2.5, 3.0, 3.5\}\,\text{m}$
+  - **Downward Pitch Tilts**: $\{0^\circ, 15^\circ, 30^\circ, 45^\circ\}$
+  - **Target Densities**: $\{1.0, 1.5, 2.0, 2.4\}\,\text{ped/m}^2$ ($\alpha \in \{0.22, 0.32, 0.43, 0.52\}$)
+- **Signage**: `Sign_Hotel` with ISO 3864-1 cosine viewing distance ($z_0 = 60$, $h = 0.5\,\text{m} \Rightarrow D_{\max} = 30.0\,\text{m}$), $\theta = 90^\circ$, $t_{\text{comp}} = 1.0\,\text{s}$.
+- **Objective**: Primary controlled factorial baseline answering **RQ1, RQ2, and RQ3** without multi-corridor routing confounds.
 
-### `Scenario_B.unity` (Senri-Chuo Station Concourse Validation)
-- **Environment**: Photogrammetric & architectural reconstruction of Senri-Chuo Station concourse.
-- **Signage**:
-  - `Sign_Main`: Concourse directional sign targeting Entrances 2, 4, and 6.
-  - `Sign_Hotel`: Universal concourse circulation sign.
-- **Objective**: Validates target audience filtering and corridor routing in complex geometry.
-
-### `Scenario_C.unity` (RQ1: High-Density Sweeps)
-- **Environment**: Controlled concourse testbed.
-- **Density Sweeps**: Systematically evaluates continuum density $\alpha \in \{0.2, 0.4, 0.6, 0.8, 1.0\}$.
-- **Objective**: Addresses **RQ1**: Two-Way ANOVA ($\alpha \times H_{\text{eye}}$) on visibility degradation and demographic inequity.
-
-### `Scenario_D.unity` (RQ2: Geometric Placement Configurations)
-- **Environment**: Multi-waypoint evaluation concourse.
-- **Parameters**: Varied mounting heights ($H_{\text{sign}} \in [2.0, 3.5]\,\text{m}$), viewing distances, and aperture angles.
-- **Objective**: Addresses **RQ2**: Multivariate regression modeling optimal placement trade-offs.
+### `Scenario-C.unity` (Complex Station Case Study — Senri-Chuo Station)
+- **Environment**: Reconstructed Central Hall of Senri-Chuo Station ($\sim 230\,\text{m}^2$, Motamedi et al. Case Study 2).
+- **Pedestrian Flow**: Fixed to Motamedi et al. (2017) Table 4 × Table 5 measured traffic rates across 25 active OD spawners ($112.8\,\text{ped/min} = 1.88\,\text{ped/s} \approx 1{,}128$ agents per $600\,\text{s}$ run; mean speed $1.4\,\text{m/s}$).
+- **Signage** (ISO 3864-1 cosine viewing distance $d(\alpha) = D_{\max}\cos\alpha$ preserving Motamedi Table 3 assumptions):
+  - `Sign_Main`: $h_1 = 40\,\text{mm}$ ($z_0 = 250 \Rightarrow D_{\max} = 10.0\,\text{m}$), $\theta = 90^\circ$, $t_{\text{comp}} = 2.4\,\text{s}$, double-sided, targeting Entrances `2, 4, 6` (tracked via `Agent.entranceId`).
+  - `Sign_Hotel`: $h_1 = 60\,\text{mm}$ ($z_0 = 250 \Rightarrow D_{\max} = 15.0\,\text{m}$), $\theta = 90^\circ$, $t_{\text{comp}} = 1.0\,\text{s}$, double-sided, universal concourse audience.
+- **Experiment Matrix (`RunManager`, 16 runs, $600\,\text{s}$ each)**:
+  - **Mode**: `LegacySpawnRate` (`crowdDensity = 1.0`, `spawnRateMultiplier = 1.0`)
+  - **Mounting Heights**: $\{2.0, 2.5, 3.0, 3.5\}\,\text{m}$
+  - **Downward Pitch Tilts**: $\{0^\circ, 15^\circ, 30^\circ, 45^\circ\}$
+- **Objective**: Tests how the geometric placement findings from Scenario B generalize to a realistic multi-directional transit concourse under measured passenger flow.
 
 ---
 
-## 4. Running Experiments & Analysis
+## 4. Running Experiments & Data Export
 
 ### Running Simulations in Unity
 1. Open any scene in `Assets/Porsbjer_Anton_Thesis/Scenes/Scenarios/`.
 2. Press **Play** in the Unity Editor (or execute via Unity Standalone/Batchmode).
-3. The simulation logs agent data to `Data_analysis/data/`.
-
-### Running Python Analysis
-Execute the corresponding script in `Data_analysis/`:
-
-```bash
-# Scenario A (Corridor Baseline)
-python Data_analysis/analyze_scenario_a.py --dir Data_analysis/data/scenario-A-1 --output Data_analysis/output/scenario_A_results
-
-# Scenario B (Senri-Chuo Station Validation)
-python Data_analysis/analyze_scenario_b.py --dir Data_analysis/data/Scenario_B --output Data_analysis/output/scenario_B_results
-
-# Scenario C (RQ1: High-Density Sweeps)
-python Data_analysis/analyze_scenario_c.py --dir Data_analysis/data/Scenario_C --output Data_analysis/output/scenario_C_results
-
-# Scenario D (RQ2: Signage Placement Configurations)
-python Data_analysis/analyze_scenario_d.py --dir Data_analysis/data/Scenario_D --output Data_analysis/output/scenario_D_results
-```
-All scripts automatically produce publication-quality charts (PNG 300 DPI), summary tables (CSV and LaTeX), and comprehensive Markdown reports.
+3. `DataCollector` automatically routes CSV logs by active scene name to `Data_analysis/data/<SceneName>/` (`Scenario-A1`, `Scenario-A2`, `Scenario-B`, `Scenario-C`).

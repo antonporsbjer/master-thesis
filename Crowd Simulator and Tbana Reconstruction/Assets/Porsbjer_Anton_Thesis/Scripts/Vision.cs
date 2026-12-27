@@ -61,6 +61,7 @@ public class Vision : MonoBehaviour
         {
             parentAgent = transform.parent != null ? transform.parent.GetComponent<Agent>() : null;
             int startNode = (parentAgent != null && parentAgent.path != null && parentAgent.path.Count > 0) ? parentAgent.path[0] : 0;
+            int audienceNode = (parentAgent != null && parentAgent.entranceId > 0) ? parentAgent.entranceId : startNode;
             int goalNode = (parentAgent != null && parentAgent.path != null && parentAgent.path.Count > 0) ? parentAgent.path[^1] : 0;
             float agentHeight = transform.parent != null && transform.parent.GetComponent<CapsuleCollider>() != null ? transform.parent.GetComponent<CapsuleCollider>().height : 1.8f;
             float agentEyeHeight = transform.position.y;
@@ -78,7 +79,7 @@ public class Vision : MonoBehaviour
                 agentData.signTracking[signVca] = new AgentSignData()
                 {
                     signName = !string.IsNullOrEmpty(signVca.signName) ? signVca.signName : signVca.gameObject.name,
-                    isTargetAudience = signVca.IsTargetAudience(startNode),
+                    isTargetAudience = signVca.IsTargetAudience(audienceNode),
                     signPositionX = signVca.transform.position.x,
                     signPositionZ = signVca.transform.position.z,
                     timeInVCA = 0f,

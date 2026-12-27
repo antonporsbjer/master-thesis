@@ -40,6 +40,8 @@ public class Agent : MonoBehaviour {
 	internal Renderer agentRenderer;
 	private Main mainScript;
 	internal int goal;
+	[Tooltip("Logical station entrance / zone ID (e.g., 1, 2, 4, 5, 6) assigned by NewSpawner for target-audience filtering.")]
+	public int entranceId = -1;
 	internal Vector3 targetPoint;
 	internal bool hasCachedCanSeeNext_0 = false;
 	internal bool cachedCanSeeNext_0 = false;
