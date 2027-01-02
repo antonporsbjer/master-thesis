@@ -97,10 +97,14 @@ public class DataCollector : MonoBehaviour
     [Tooltip("If true, automatically saves the collected run data when stopping play mode / quitting the application.")]
     public bool autoSaveOnStop = true;
 
+    [Tooltip("If true (and RunManager is not active), automatically saves and exits Play mode once all finite spawners (maxTotalSpawns > 0) finish spawning and all active agents have exited.")]
+    public bool autoStopWhenSpawnersFinished = false;
+
     [Tooltip("Optional custom directory path. Leave empty to use Application.persistentDataPath.")]
     public string customOutputDirectory = "";
 
     private bool hasSavedCurrentRun = false;
+    private float completionCheckTimer = 0f;
 
     public string GetOutputDirectory()
     {
@@ -401,6 +405,48 @@ public class DataCollector : MonoBehaviour
             GameObject trackerGo = new GameObject("Auto_SignAreaDensityTracker");
             trackerGo.AddComponent<SignAreaDensityTracker>();
             Debug.Log("[DataCollector] Automatically initialized SignAreaDensityTracker for continuous crowd density tracking.");
+        }
+    }
+
+    private void Update()
+    {
+        if (!autoStopWhenSpawnersFinished || hasSavedCurrentRun || RunManager.instance != null)
+            return;
+
+        completionCheckTimer += Time.deltaTime;
+        if (completionCheckTimer < 0.5f)
+            return;
+        completionCheckTimer = 0f;
+
+        NewSpawner[] spawners = FindObjectsOfType<NewSpawner>();
+        if (spawners == null || spawners.Length == 0)
+            return;
+
+        bool hasFiniteSpawner = false;
+        foreach (var sp in spawners)
+        {
+            if (sp == null || !sp.isActiveAndEnabled) continue;
+            if (sp.maxTotalSpawns > 0)
+            {
+                hasFiniteSpawner = true;
+                if (!sp.HasCompletedFiniteSpawns)
+                    return;
+            }
+        }
+
+        if (!hasFiniteSpawner)
+            return;
+
+        int activeAgents = (Main.instance != null && Main.instance.agentList != null) ? Main.instance.agentList.Count : 0;
+        if (activeAgents == 0 && dataRecord != null && dataRecord.agents != null && dataRecord.agents.Count > 0)
+        {
+            Debug.Log($"[DataCollector] All finite spawners finished and all {dataRecord.agents.Count} agents exited. Saving run and stopping.");
+            SaveRun();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
     }
 

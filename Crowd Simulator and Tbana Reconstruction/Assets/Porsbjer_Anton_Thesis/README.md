@@ -47,11 +47,12 @@ All thesis-specific research logic is encapsulated here and extends the core sim
 Located in `Assets/Porsbjer_Anton_Thesis/Scenes/Scenarios/`:
 
 ### `Scenario-A1.unity` & `Scenario-A2.unity` (Framework Validation)
-- **Environment**: Generic subway corridor ($\sim 440\,\text{m}^2$) replicating Motamedi et al. (2017) Case Study 1.
+- **Environment**: Generic T-junction subway corridor ($\sim 440\,\text{m}^2$) replicating Motamedi et al. (2017) Case Study 1 under Shabo's UIC high-density crowd simulator (`PSOR`, `epsilon = 0.1`, `walkBack = false`, `alpha = 1.0`, `agentAvoidanceRadius = 0.5`).
+- **Pedestrian Flow**: Two continuous Poisson side-corridor spawners (`Spawner_Left` and `Spawner_Right`, `1.5 agents/s` each, `maxTotalSpawns = 800` each $\Rightarrow$ exact **1,600 agents** entering the main corridor from the side corridors at mean speed $1.4\,\text{m/s}$, auto-saving and stopping once all agents exit).
 - **Demographics**:
-  - `Scenario-A1`: 50% Adult Male, 50% Adult Female.
-  - `Scenario-A2`: 75% standing adults, 25% seated wheelchair users.
-- **Signage**: 5 spatial alternatives (`Sign_0`, `Sign_A`–`Sign_D`), $H_{\text{sign}} = 3.0\,\text{m}$, $D_{\max} = 15.0\,\text{m}$, $\theta = 90^\circ$, $t_{\text{comp}} = 1.0\,\text{s}$.
+  - `Scenario-A1`: 50% Adult Male, 50% Adult Female (`MaleFemale-eye.prefab`).
+  - `Scenario-A2`: 75% standing adults (37.5% Male, 37.5% Female), 25% seated wheelchair users (`AllModels-eye.prefab`).
+- **Signage**: 5 spatial alternatives (`Sign_0`, `Sign_A`–`Sign_D`), single-sided facing approaching corridor flow, $H_{\text{sign}} = 3.0\,\text{m}$, $D_{\max} = 15.0\,\text{m}$ (Motamedi volumetric cone), $\theta = 90^\circ$, $t_{\text{comp}} = 1.0\,\text{s}$.
 - **Objective**: Validates that the Unity + UIC + raycast pipeline reproduces the directional demographic visibility disparities reported by Motamedi et al. (2017).
 
 ### `Scenario-B.unity` (Controlled Baseline Experiment — Primary Study)

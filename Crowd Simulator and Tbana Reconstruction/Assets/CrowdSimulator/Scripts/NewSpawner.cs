@@ -65,6 +65,15 @@ public class NewSpawner : MonoBehaviour {
 	[Min(0f)]
 	public float spawnDensityCheckArea = 0f;
 
+	[Header("Finite Spawn Limit")]
+	[Tooltip("If > 0, continuousSpawn stops automatically once this many total agents have been spawned by this spawner (0 = unlimited).")]
+	[Min(0)]
+	public int maxTotalSpawns = 0;
+
+	private int totalSpawnedCount = 0;
+	public int TotalSpawnedCount => totalSpawnedCount;
+	public bool HasCompletedFiniteSpawns => maxTotalSpawns > 0 && totalSpawnedCount >= maxTotalSpawns;
+
 	[Header("Entrance / Zone Identification")]
 	[Tooltip("Logical station entrance / zone ID (e.g., 1, 2, 4, 5, 6). If <= 0, auto-parsed from parent zone or spawner name.")]
 	public int entranceId = -1;
@@ -360,10 +369,20 @@ public class NewSpawner : MonoBehaviour {
 
 	// CONTINUOUS SPAWN
 	public void continousSpawn() {
+		if (maxTotalSpawns > 0 && totalSpawnedCount >= maxTotalSpawns)
+		{
+			return;
+		}
+
 		StartCoroutine(spawnContinously(spawnRate));
 	}
 
 	internal IEnumerator spawnContinously(float continousSpawnRate) {
+		if (maxTotalSpawns > 0 && totalSpawnedCount >= maxTotalSpawns)
+		{
+			yield break;
+		}
+
 		Transform spawnerNode = transform.childCount > 0 ? transform.GetChild(0) : transform;
 
 		while (!enabled || spawnRate <= 0f) {
@@ -414,6 +433,11 @@ public class NewSpawner : MonoBehaviour {
 			}
 		}
 		
+		if (maxTotalSpawns > 0 && totalSpawnedCount >= maxTotalSpawns)
+		{
+			yield break;
+		}
+
 		StartCoroutine(spawnContinously(spawnRate));
 	}
 
@@ -457,6 +481,8 @@ public class NewSpawner : MonoBehaviour {
 
 		if (agentList != null)
 			agentList.Add(agent);
+
+		totalSpawnedCount++;
 	}
 
 	private int GetSelectedAgentChildIndex()
@@ -542,6 +568,7 @@ public class NewSpawner : MonoBehaviour {
 			if (agentEditorContainer != null)
 				sa.transform.parent = agentEditorContainer.transform;
 		}
+		totalSpawnedCount += gr.Count;
 		return gr;
 	}
 
